@@ -4,6 +4,9 @@ import { join } from 'node:path';
 import { storage } from '../../../playwright.config';
 import { tone } from './audio';
 
+const PIXEL =
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==';
+
 /** Creates a library of its own for a test, which follows a new folder with three tracks. */
 async function seed(request: APIRequestContext, name: string, seconds = 20) {
   const folder = join(storage, name);
@@ -66,6 +69,36 @@ test('writes the tags in the files and groups by them', async ({ page, request }
 
   const file = await request.get('/api/file?path=/tagged/Alfa.wav');
   expect(await file.json()).toMatchObject({ artist: 'Aurora', album: 'Coast' });
+
+  await page.getByTestId('track_edit').first().click();
+  await page.getByTestId('cover_input').setInputFiles({
+    name: 'cover.png',
+    mimeType: 'image/png',
+    buffer: Buffer.from(PIXEL, 'base64'),
+  });
+  await page.getByTestId('whole_album').check();
+  await page.getByTestId('editor_save').click();
+  await expect(page.getByTestId('editor_save')).toBeHidden();
+  await page.getByTestId('group_back').click();
+  await page.getByTestId('track_filter').selectOption('cover');
+  await expect(page.getByTestId('no_results')).toBeVisible();
+});
+
+test('removes a file out of reach', async ({ page, request }) => {
+  const folder = await seed(request, 'alone');
+  const created = await request.post('/api/libraries', { data: { name: 'files' } });
+  const { id } = (await created.json()) as { id: number };
+  await request.post(`/api/libraries/${id}/files`, {
+    data: { paths: ['/alone/Alfa.wav', '/alone/Beta.wav'] },
+  });
+  await open(page, 'files');
+  await expect(titles(page)).toHaveText(['Alfa', 'Beta']);
+  await expect(page.getByTestId('unreachable_files')).toBeHidden();
+  await rm(join(folder, 'Alfa.wav'));
+  await request.post(`/api/libraries/${id}/scan`);
+  await page.getByTestId('remove_unreachable').click();
+  await page.getByTestId('confirm_removal').click();
+  await expect(titles(page)).toHaveText(['Beta']);
 });
 
 test('opens a file named in the address', async ({ page, request }) => {

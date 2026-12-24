@@ -6,10 +6,12 @@ import {
   formatTotal,
   groupKey,
   groupTracks,
-  isIncomplete,
+  passesFilter,
+  TRACK_FILTERS,
   sortAlbum,
   sortTracks,
 } from '@/services/tracks';
+import type { Track } from '@/types/library';
 import { track } from '@tests/helpers/tracks';
 
 const ids = (tracks: { id: number }[]) => tracks.map(({ id }) => id);
@@ -32,11 +34,15 @@ describe('filterTracks', () => {
   });
 });
 
-describe('isIncomplete', () => {
-  it('tells a missing tag and a missing cover', () => {
-    expect(isIncomplete(track(1))).toBe(false);
-    expect(isIncomplete(track(1, { year: null }))).toBe(true);
-    expect(isIncomplete(track(1, { hasCover: false }))).toBe(true);
+describe('passesFilter', () => {
+  const kept = (values: Partial<Track>) =>
+    TRACK_FILTERS.filter((filter) => passesFilter(track(1, values), filter));
+
+  it('tells what is missing', () => {
+    expect(kept({})).toEqual(['all']);
+    expect(kept({ year: null })).toEqual(['all', 'incomplete', 'year']);
+    expect(kept({ hasCover: false })).toEqual(['all', 'incomplete', 'cover']);
+    expect(kept({ missing: true })).toEqual(['all', 'file']);
   });
 });
 

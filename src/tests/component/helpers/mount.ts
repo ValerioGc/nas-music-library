@@ -44,6 +44,13 @@ export async function type(testid: string, value: string) {
   await flushPromises();
 }
 
+export async function choose(testid: string, value: string) {
+  const field = byId(testid) as HTMLSelectElement;
+  field.value = value;
+  field.dispatchEvent(new Event('change'));
+  await flushPromises();
+}
+
 /** Sends the form a field or a button belongs to. */
 export async function submit(testid: string) {
   const form = (byId(testid) as HTMLButtonElement).form;

@@ -93,6 +93,28 @@ describe('TagEditor', () => {
     expect(editor.emitted('close')).toBeUndefined();
   });
 
+  it('offers a cover to the rest of the album', async () => {
+    await edit([tracks[0]]);
+    expect(exists('whole_album')).toBe(false);
+    await chooseFile('cover_input', picture());
+    expect(document.body.textContent).toContain('tutto l’album, 2 brani');
+    await type('field_album', 'New');
+    expect(exists('whole_album')).toBe(false);
+    await type('field_album', 'Album');
+    await click('whole_album');
+    backend.routes['PUT tracks/cover'] = { updated: [track(1), track(2)], failed: [] };
+    await submit('editor_save');
+    const sent = backend.calls.find(({ route }) => route === 'PUT tracks/cover');
+    expect(sent?.url.searchParams.get('ids')).toBe('1,2');
+  });
+
+  it('suggests the genres of the library', async () => {
+    await edit([tracks[0]]);
+    const field = byId('field_genre') as HTMLInputElement;
+    expect([...field.list!.options].map(({ value }) => value)).toEqual(['Rock']);
+    expect((byId('field_artist') as HTMLInputElement).list).toBeNull();
+  });
+
   it('removes a cover and refuses a wrong picture', async () => {
     await edit([tracks[0]]);
     backend.routes['DELETE tracks/cover'] = { updated: [track(1)], failed: [] };

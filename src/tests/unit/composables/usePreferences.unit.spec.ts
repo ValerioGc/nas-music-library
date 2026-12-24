@@ -8,6 +8,7 @@ describe('parsePreferences', () => {
     const saved = {
       libraryId: 3,
       view: 'grid',
+      coverSize: 'large',
       sort: { column: 'year', direction: 'desc' },
       columns: ['genre', 'artist'],
       volume: 0,
@@ -19,11 +20,17 @@ describe('parsePreferences', () => {
     const broken = {
       libraryId: 'x',
       view: 'wall',
+      coverSize: 'huge',
       sort: { column: 'path', direction: 'up' },
       columns: 'all',
       volume: 7,
     };
     expect(parsePreferences(broken)).toEqual(defaults);
-    expect(defaults).toMatchObject({ libraryId: null, view: 'list', volume: 0.8 });
+    expect(defaults).toMatchObject({
+      libraryId: null,
+      view: 'list',
+      coverSize: 'medium',
+      volume: 0.8,
+    });
   });
 });

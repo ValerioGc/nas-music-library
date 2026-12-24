@@ -8,7 +8,7 @@ import { usePlayerStore } from '@/stores/playerStore';
 import type { SectionCode, Track } from '@/types/library';
 import { libraryOf, refusal, status } from '@tests/helpers/backend';
 import { track } from '@tests/helpers/tracks';
-import { byId, click, exists, mountInPage, openLibrary, type } from '../../helpers/mount';
+import { byId, choose, click, exists, mountInPage, openLibrary, type } from '../../helpers/mount';
 import { setMobile } from '../../helpers/viewport';
 
 vi.mock('@/services/nasShell', () => ({ pickNasFolder: vi.fn(), pickNasTracks: vi.fn() }));
@@ -73,8 +73,10 @@ describe('the list', () => {
     await open();
     await type('library_search', 'zed');
     expect(rows()).toEqual(['Beta', 'Gamma']);
-    await click('filter_incomplete');
+    await choose('track_filter', 'incomplete');
     expect(rows()).toEqual(['Gamma']);
+    await choose('track_filter', 'cover');
+    expect(rows()).toEqual([]);
     await type('library_search', 'nothing');
     expect(exists('no_results')).toBe(true);
   });
@@ -103,14 +105,14 @@ describe('the list', () => {
     expect(cards()).toEqual(['Alfa', 'Beta', 'Gamma']);
     await click('sort_direction');
     expect(cards()).toEqual(['Gamma', 'Beta', 'Alfa']);
-    const select = byId('sort_column') as HTMLSelectElement;
-    select.value = 'artist';
-    select.dispatchEvent(new Event('change'));
-    await flushPromises();
+    await choose('sort_column', 'artist');
     expect(usePreferences().preferences.value.sort.column).toBe('artist');
     await click('cover_card');
     expect(usePlayerStore().current).not.toBeNull();
+    await choose('cover_size', 'large');
+    expect(usePreferences().preferences.value.coverSize).toBe('large');
     await click('view_list');
+    expect(exists('cover_size')).toBe(false);
     expect(exists('track_table')).toBe(true);
   });
 
@@ -183,6 +185,35 @@ describe('the selection', () => {
     await click('confirm_removal');
     expect(backend.sent('DELETE libraries/1/tracks')).toEqual([{ ids: [2] }]);
     expect(exists('confirm_removal')).toBe(false);
+  });
+
+  it('leaves alone a file a followed folder would add back', async () => {
+    await openLibrary([tracks[1]], { ...libraryOf(1), folders: ['/disk/Music'] });
+    show();
+    await flushPromises();
+    await click('track_select');
+    expect((byId('selection_remove') as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it('removes together the files out of reach', async () => {
+    const gone = { manual: true, missing: true };
+    const backend = await open('tracks', [track(1, gone), track(2, gone), track(3)]);
+    expect(byId('unreachable_files').textContent).toContain('2 file aggiunti singolarmente');
+    backend.routes['DELETE libraries/1/tracks'] = null;
+    await click('remove_unreachable');
+    expect(document.body.textContent).toContain('Rimuovere 2 brani dalla libreria?');
+    expect(document.body.textContent).toContain('vanno aggiunti di nuovo');
+    await click('confirm_removal');
+    expect(backend.sent('DELETE libraries/1/tracks')).toEqual([{ ids: [1, 2] }]);
+  });
+
+  it('waits for the scan before telling that a file is out of reach', async () => {
+    const backend = await openLibrary([track(1, { manual: true, missing: true })]);
+    backend.routes['GET libraries/1/status'] = status({ scanning: true, revision: 2 });
+    await useLibraryStore().start(null);
+    show();
+    await flushPromises();
+    expect(exists('unreachable_files')).toBe(false);
   });
 
   it('tells why a removal failed', async () => {
@@ -293,6 +324,26 @@ describe('the duplicates', () => {
     expect(exists('duplicate_group')).toBe(false);
   });
 
+  it('removes a copy unless its folder is followed', async () => {
+    const backend = await open('tracks', [
+      track(1, { title: 'Same' }),
+      track(2, { title: 'Same', manual: true }),
+    ]);
+    await click('open_duplicates');
+    expect(all('duplicate_remove')).toHaveLength(1);
+    expect(byId('modal_close').closest('dialog')?.textContent).toContain('cartelle sincronizzate');
+    await click('duplicate_remove');
+    expect(document.body.textContent).toContain('Il file Disco/Music/2.mp3 resta sul disco.');
+    backend.routes['DELETE libraries/1/tracks'] = refusal(404, 'not_found');
+    await click('confirm_removal');
+    expect(byId('duplicates_error').textContent).toContain('Elemento non trovato.');
+    backend.routes['DELETE libraries/1/tracks'] = null;
+    await click('duplicate_remove');
+    await click('confirm_removal');
+    expect(backend.sent('DELETE libraries/1/tracks')).toEqual([{ ids: [2] }, { ids: [2] }]);
+    expect(exists('duplicates_error')).toBe(false);
+  });
+
   it('tells when there are none', async () => {
     await open();
     await click('open_duplicates');
@@ -341,7 +392,7 @@ describe('on a phone', () => {
     await click('open_options');
     await click('sort_direction');
     expect(rows()).toEqual(['Gamma', 'Beta', 'Alfa']);
-    await click('filter_incomplete');
+    await choose('track_filter', 'incomplete');
     expect(rows()).toEqual(['Gamma']);
     expect(view.text()).toContain('Dati mancanti · 1 min');
     await click('view_grid');
