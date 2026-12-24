@@ -259,6 +259,21 @@ async fn sends_the_part_of_the_audio_the_player_asks_for() {
 }
 
 #[tokio::test]
+async fn sends_the_tracks_compressed_when_asked() {
+    let (fixture, _) = with_songs("routes-gzip").await;
+    let uri = format!("/api/libraries/{}/tracks", fixture.library);
+    let plain = get_at(&fixture, &uri).await;
+    assert_eq!(plain.json().as_array().unwrap().len(), 2);
+    let request = Request::get(&uri)
+        .header(header::ACCEPT_ENCODING, "gzip")
+        .body(Body::empty())
+        .unwrap();
+    let reply = send_request(&fixture, request).await;
+    assert_eq!(reply.headers[header::CONTENT_ENCODING], "gzip");
+    assert!(reply.bytes.len() < plain.bytes.len());
+}
+
+#[tokio::test]
 async fn plays_a_file_that_is_in_no_library() {
     let fixture = Fixture::new("routes-file").await;
     tagged(&fixture.disk("Downloads/My song.mp3"), "Mine");

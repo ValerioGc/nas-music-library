@@ -967,6 +967,7 @@ name = "nas-music-library-axum"
 version = "0.9.0"
 dependencies = [
  "axum",
+ "flate2",
  "image",
  "lofty",
  "nas-app-core",

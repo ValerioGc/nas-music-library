@@ -21,6 +21,7 @@ The FE tests are in `src/tests/unit`, `component`, `scripts` and `e2e`, with sub
 - `library/` keeps the libraries. `store.rs` is the database and `routes.rs` answers the interface. `scan.rs` compares the followed folders with the database and reads only the files whose size or date changed. `watcher.rs` starts a scan three seconds after the last change of a folder, and reads again every ten minutes the folders of the network disks, which announce no change.
 - `audio/` works on the files. `tags.rs` reads and writes the tags with `lofty`, and `covers.rs` keeps the reduced covers, small for the lists and large for the rest.
 - `storage.rs` resolves the logical paths on the disks of the launcher registry and refuses a disk that is not mounted and a path that leaves it.
+- `gzip.rs` compresses the list of the tracks, the only long answer.
 - `documents.rs` keeps the preferences and `caches.rs` answers the cache page of the launcher.
 
 An edit of the tags is made on a hidden copy beside the file. The copy is read again, its audio is compared with the original, and only then it takes the place of the original with its permissions. An interrupted write leaves the original as it was, and a later scan removes a copy left behind. An edit is refused when the file changed in the meantime.

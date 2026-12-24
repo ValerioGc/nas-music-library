@@ -7,12 +7,13 @@ use super::{
 use crate::{
     audio::{self, covers::CoverSize, tags, Stamp},
     error::ApiError,
+    gzip,
     storage::{self, VolumeName},
 };
 use axum::{
     body::{Body, Bytes},
     extract::{DefaultBodyLimit, Path, Query, State},
-    http::{header, HeaderValue, Request, StatusCode},
+    http::{header, HeaderMap, HeaderValue, Request, StatusCode},
     response::{IntoResponse, Response},
     routing::{get, post, put},
     Json, Router,
@@ -195,8 +196,13 @@ async fn status(State(service): Shared, Path(id): Path<i64>) -> Answer<Status> {
     Ok(Json(service.status(id)))
 }
 
-async fn tracks(State(service): Shared, Path(id): Path<i64>) -> Answer<Vec<Track>> {
-    store::tracks(&service.database, id).await.map(Json)
+async fn tracks(
+    State(service): Shared,
+    Path(id): Path<i64>,
+    headers: HeaderMap,
+) -> Result<Response, ApiError> {
+    let tracks = store::tracks(&service.database, id).await?;
+    blocking(move || gzip::json(&tracks, &headers)).await
 }
 
 #[derive(Deserialize)]

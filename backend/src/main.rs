@@ -2,6 +2,7 @@ mod audio;
 mod caches;
 mod documents;
 mod error;
+mod gzip;
 mod library;
 mod storage;
 
