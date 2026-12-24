@@ -12,6 +12,8 @@ External application for the NAS launcher. It keeps the music of the NAS in one 
 
 The formats are MP3, FLAC, M4A, OGG and WAV. Files are never converted, so a codec the browser does not know is reported and not played.
 
+On a phone a tap plays a track and a long press selects it. Order, filters, selection and the addition of music are in the options beside the play button, and the player is a single line that opens in the full view.
+
 The keyboard drives the player while no field or button has the focus.
 
 | Key               | Action                    |

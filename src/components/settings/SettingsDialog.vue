@@ -1,5 +1,6 @@
 <script setup lang="ts">
 
+import { useMobileViewport } from '@/composables/useMobileViewport';
 import { useI18n } from '@/i18n';
 
 import CommonModal from '@/components/common/CommonModal.vue';
@@ -11,6 +12,7 @@ import TransferSection from '@/components/settings/TransferSection.vue';
 const emit = defineEmits<{ close: [] }>();
 
 const { t } = useI18n();
+const { isMobile } = useMobileViewport();
 
 </script>
 
@@ -18,7 +20,7 @@ const { t } = useI18n();
   <CommonModal :title="t.settings" @close="emit('close')">
     <LibrariesSection />
     <FoldersSection />
-    <ColumnsSection />
+    <ColumnsSection v-if="!isMobile" />
     <TransferSection />
   </CommonModal>
 </template>

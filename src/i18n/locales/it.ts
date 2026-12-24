@@ -12,6 +12,11 @@ export const it = {
     genres: 'Genere sconosciuto',
   },
   trackCount: { one: '{count} brano', other: '{count} brani' },
+  groupCount: {
+    artists: { one: '{count} artista', other: '{count} artisti' },
+    albums: { one: '{count} album', other: '{count} album' },
+    genres: { one: '{count} genere', other: '{count} generi' },
+  },
   columns: {
     title: 'Titolo',
     artist: 'Artista',
@@ -34,6 +39,7 @@ export const it = {
   addFolder: 'Aggiungi cartella',
   addFiles: 'Aggiungi file',
   settings: 'Impostazioni',
+  options: 'Opzioni',
   search: 'Cerca nella libreria',
   view: { label: 'Visualizzazione', list: 'Elenco', grid: 'Griglia' },
   sortBy: 'Ordina per',
@@ -45,6 +51,7 @@ export const it = {
   shuffle: 'Riproduzione casuale',
   select: 'Seleziona {title}',
   selectAll: 'Seleziona tutti i brani',
+  selectTracks: 'Seleziona brani',
   selected: { one: '{count} brano selezionato', other: '{count} brani selezionati' },
   clearSelection: 'Annulla selezione',
   edit: 'Modifica tag',

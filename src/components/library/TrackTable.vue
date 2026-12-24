@@ -33,6 +33,10 @@ const props = defineProps<{
   /** `null` when the tracks follow the order of the record. */
   sort: SortState | null;
   selected: Set<number>;
+  /** Shows two lines for a track in place of the columns, and plays it with a tap. */
+  compact: boolean;
+  /** Whether a tap selects, in the compact list. */
+  selecting: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -53,10 +57,25 @@ const { container, range, offset, total, onScroll, scrollToTop } = useVirtualLis
 );
 
 const shown = computed(() => props.tracks.slice(range.value.start, range.value.end));
-const headings = computed<SortColumn[]>(() => ['title', ...props.columns]);
-const template = computed(() =>
-  ['32px', '44px', ...headings.value.map((column) => COLUMN_WIDTHS[column]), '40px'].join(' '),
+const shownColumns = computed(() =>
+  props.compact ? props.columns.filter((column) => column === 'duration') : props.columns,
 );
+const headings = computed<SortColumn[]>(() => ['title', ...shownColumns.value]);
+const showsBoxes = computed(() => !props.compact || props.selecting);
+const showsEdit = computed(() => !props.compact || !props.selecting);
+const template = computed(() => {
+  if (!props.compact) {
+    const widths = headings.value.map((column) => COLUMN_WIDTHS[column]);
+    return ['32px', '44px', ...widths, '40px'].join(' ');
+  }
+  return [
+    ...(showsBoxes.value ? ['24px'] : []),
+    '44px',
+    'minmax(0, 1fr)',
+    ...shownColumns.value.map(() => 'auto'),
+    ...(showsEdit.value ? ['36px'] : []),
+  ].join(' ');
+});
 
 const allSelected = computed(
   () => count.value > 0 && props.tracks.every((track) => props.selected.has(track.id)),
@@ -108,6 +127,26 @@ function playOrPause(track: Track) {
   }
 }
 
+/** A touch screen has no double click, so a tap on the row does what is expected of it. */
+function tap(track: Track) {
+  if (!props.compact) {
+    return;
+  }
+  if (props.selecting) {
+    toggle(track, false);
+  } else {
+    playOrPause(track);
+  }
+}
+
+/** Starts a selection with a long press. */
+function hold(event: Event, track: Track) {
+  if (props.compact && !props.selecting) {
+    event.preventDefault();
+    toggle(track, false);
+  }
+}
+
 defineExpose({ scrollToTop });
 
 </script>
@@ -116,13 +155,19 @@ defineExpose({ scrollToTop });
   <div
     ref="container"
     class="table"
+    :class="{ is_compact: compact }"
     role="table"
     :aria-label="t.sections.tracks"
-    :aria-rowcount="count + 1"
+    :aria-rowcount="compact ? count : count + 1"
     data-testid="track_table"
     @scroll.passive="onScroll"
   >
-    <div class="row row_heading" role="row" :style="{ '--track_columns': template }">
+    <div
+      v-if="!compact"
+      class="row row_heading"
+      role="row"
+      :style="{ '--track_columns': template }"
+    >
       <span role="columnheader">
         <input
           type="checkbox"
@@ -137,7 +182,6 @@ defineExpose({ scrollToTop });
         v-for="column in headings"
         :key="column"
         role="columnheader"
-        :class="{ is_optional: column !== 'title' && column !== 'duration' }"
         :aria-sort="sortState(column)"
       >
         <button
@@ -164,18 +208,20 @@ defineExpose({ scrollToTop });
             is_selected: selected.has(track.id),
             is_missing: track.missing,
           }"
-          :aria-rowindex="range.start + index + 2"
+          :aria-rowindex="range.start + index + (compact ? 1 : 2)"
           :style="{ '--track_columns': template, height: `${ROW_HEIGHT}px` }"
           data-testid="track_row"
-          @dblclick="emit('play', track)"
+          @click="tap(track)"
+          @dblclick="!compact && emit('play', track)"
+          @contextmenu="hold($event, track)"
         >
-          <span role="cell">
+          <span v-if="showsBoxes" role="cell">
             <input
               type="checkbox"
               :checked="selected.has(track.id)"
               :aria-label="fill(t.select, { title: track.title })"
               data-testid="track_select"
-              @click="toggle(track, $event.shiftKey)"
+              @click.stop="toggle(track, $event.shiftKey)"
             />
           </span>
           <span class="cell_cover" role="cell">
@@ -189,32 +235,31 @@ defineExpose({ scrollToTop });
                 })
               "
               data-testid="track_play"
-              @click="playOrPause(track)"
+              @click.stop="selecting ? toggle(track, false) : playOrPause(track)"
               @dblclick.stop
             />
           </span>
           <span class="cell_title" role="cell" :title="track.title">
             <strong>{{ track.title }}</strong>
             <small v-if="track.missing">{{ t.missing }}</small>
-            <small v-else class="cell_artist">{{ track.artist ?? t.unknown.artists }}</small>
+            <small v-else-if="compact">{{ track.artist ?? t.unknown.artists }}</small>
           </span>
           <span
-            v-for="column in columns"
+            v-for="column in shownColumns"
             :key="column"
             role="cell"
             class="cell"
-            :class="{ is_optional: column !== 'duration' }"
             :title="text(track, column)"
           >
             {{ text(track, column) }}
           </span>
-          <span role="cell">
+          <span v-if="showsEdit" role="cell">
             <IconButton
               :icon="editIcon"
               :label="fill(t.editTrack, { title: track.title })"
               :disabled="track.missing"
               data-testid="track_edit"
-              @click="emit('edit', track)"
+              @click.stop="emit('edit', track)"
               @dblclick.stop
             />
           </span>
@@ -338,23 +383,25 @@ defineExpose({ scrollToTop });
   small {
     color: var(--nas-muted);
   }
+}
 
-  .cell_artist {
-    display: none;
+.is_compact {
+  .row {
+    padding: 0 4px;
+    border: 0;
+    border-radius: 8px;
+    user-select: none;
+  }
+
+  // The whole row plays, so the cover stays in sight unless it is the current track.
+  .row:not(.is_active) .cell_play:not(:focus-visible) {
+    opacity: 0;
   }
 }
 
-@media (max-width: $nas_mobile_breakpoint) {
-  .row {
-    grid-template-columns: 24px 44px minmax(0, 1fr) auto 40px;
-  }
-
-  .is_optional {
-    display: none;
-  }
-
-  .cell_title .cell_artist {
-    display: block;
+@media (hover: none) {
+  .table:not(.is_compact) .cell_play {
+    opacity: 0.8;
   }
 }
 

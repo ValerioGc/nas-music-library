@@ -12,6 +12,7 @@ import CoverImage from '@/components/library/CoverImage.vue';
 import PlayerControls from '@/components/player/PlayerControls.vue';
 import PlayerProgress from '@/components/player/PlayerProgress.vue';
 import PlayerVolume from '@/components/player/PlayerVolume.vue';
+import closeIcon from '@/assets/icons/close.svg?url';
 import collapseIcon from '@/assets/icons/collapse.svg?url';
 import stopIcon from '@/assets/icons/stop.svg?url';
 
@@ -52,6 +53,12 @@ const details = computed(() => {
           :label="t.player.collapse"
           data-testid="player_collapse"
           @click="player.expanded = false"
+        />
+        <IconButton
+          :icon="closeIcon"
+          :label="t.player.close"
+          data-testid="player_full_close"
+          @click="player.close()"
         />
       </header>
 
@@ -134,7 +141,7 @@ const details = computed(() => {
 
 .player_heading {
   display: flex;
-  justify-content: flex-end;
+  justify-content: space-between;
   padding: 12px 16px 0;
 }
 
@@ -251,6 +258,53 @@ const details = computed(() => {
   margin: 0;
   color: var(--nas-error);
   text-align: center;
+}
+
+@media (max-width: $nas_mobile_breakpoint) {
+  .player_modal {
+    padding: 0;
+  }
+
+  .player_modal[open] > .player_full {
+    height: 100dvh;
+    max-height: none;
+    border: 0;
+    border-radius: 0;
+  }
+
+  .player_body {
+    flex-flow: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding: 4px 20px 16px;
+  }
+
+  .player_now {
+    flex: none;
+    width: 100%;
+
+    .player_cover {
+      width: min(78vw, 40vh);
+    }
+  }
+
+  .player_queue {
+    flex: none;
+    width: 100%;
+  }
+
+  .player_footer {
+    padding: 12px 20px 16px;
+  }
+
+  // The volume of a phone has its own keys, so only the mute is kept.
+  .player_actions {
+    flex-wrap: nowrap;
+
+    :deep(input) {
+      display: none;
+    }
+  }
 }
 
 </style>

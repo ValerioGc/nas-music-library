@@ -4,6 +4,7 @@ import { computed, onMounted, ref, watch } from 'vue';
 import { NasAppLayout, NasIcon, type NasCategory } from '@valeriogc/nas-base-app';
 import { useLinkedTrack } from '@/composables/useLinkedTrack';
 import { useMediaSession } from '@/composables/useMediaSession';
+import { useMobileViewport } from '@/composables/useMobileViewport';
 import { useNasLauncherContext } from '@/composables/useNasLauncherContext';
 import { usePlayerShortcuts } from '@/composables/usePlayerShortcuts';
 import { usePreferences } from '@/composables/usePreferences';
@@ -15,6 +16,7 @@ import type { GroupSection, SectionCode } from '@/types/library';
 import LibraryView from '@/components/library/LibraryView.vue';
 import PlayerBar from '@/components/player/PlayerBar.vue';
 import PlayerFull from '@/components/player/PlayerFull.vue';
+import PlayerMini from '@/components/player/PlayerMini.vue';
 import SettingsDialog from '@/components/settings/SettingsDialog.vue';
 import albumIcon from '@/assets/icons/album.svg?url';
 import artistIcon from '@/assets/icons/artist.svg?url';
@@ -30,6 +32,7 @@ const ICONS: Record<SectionCode, string> = {
 };
 
 const { t } = useNasLauncherContext();
+const { isMobile } = useMobileViewport();
 const library = useLibraryStore();
 const player = usePlayerStore();
 const { preferences, loadPreferences } = usePreferences();
@@ -98,12 +101,14 @@ onMounted(async () => {
     :model-value="section"
     :categories="categories"
     :navigation-label="t.navigation"
+    :sidebar-attrs="{ class: 'app_bar' }"
     @update:model-value="changeSection"
   >
-    <template v-if="library.libraries.length > 1" #sidebar-header>
-      <label class="library_choice">
-        {{ t.library }}
+    <template #sidebar-header>
+      <label v-if="library.libraries.length > 1" class="library_choice">
+        <span v-if="!isMobile">{{ t.library }}</span>
         <select
+          :aria-label="t.library"
           :value="library.libraryId"
           data-testid="library_select"
           @change="openLibrary(Number(($event.target as HTMLSelectElement).value))"
@@ -113,17 +118,21 @@ onMounted(async () => {
           </option>
         </select>
       </label>
+      <strong v-else-if="isMobile" class="library_name" data-testid="library_title">
+        {{ library.library?.name }}
+      </strong>
     </template>
 
     <template #sidebar-footer>
       <button
         type="button"
         class="category_button settings_button"
+        :aria-label="t.settings"
         data-testid="open_settings"
         @click="settingsOpen = true"
       >
         <NasIcon class="category_icon" :svg="settingsIcon" />
-        {{ t.settings }}
+        <span v-if="!isMobile">{{ t.settings }}</span>
       </button>
     </template>
 
@@ -132,7 +141,10 @@ onMounted(async () => {
         {{ linkError }}
       </p>
       <LibraryView v-model:group="group" class="app_library" :section="section" />
-      <PlayerBar v-if="player.current" :track="player.current" />
+      <template v-if="player.current">
+        <PlayerMini v-if="isMobile" :track="player.current" />
+        <PlayerBar v-else :track="player.current" />
+      </template>
     </div>
   </NasAppLayout>
 
@@ -165,6 +177,65 @@ onMounted(async () => {
 
 .settings_button {
   margin-top: auto;
+}
+
+.library_name {
+  @extend %text_ellipsis;
+}
+
+@media (max-width: $nas_mobile_breakpoint) {
+  :deep(.app_bar) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 2px 12px;
+    padding: 6px 12px 0;
+    border-bottom: 1px solid var(--nas-border);
+  }
+
+  :deep(.app_bar .category_navigation) {
+    display: grid;
+    grid-row: 2;
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0;
+    padding: 0;
+  }
+
+  :deep(.category_navigation .category_button) {
+    justify-content: center;
+    gap: 6px;
+    padding: 10px 2px;
+    border-radius: 0;
+    font-size: 14px;
+
+    &.active {
+      background: transparent;
+      box-shadow: inset 0 -2px var(--accent);
+    }
+  }
+
+  .library_name,
+  .library_choice select {
+    font-size: 18px;
+    font-weight: 700;
+  }
+
+  .library_choice select {
+    width: auto;
+    max-width: 100%;
+    padding-inline-start: 0;
+    border-color: transparent;
+    background: transparent;
+  }
+
+  .settings_button {
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    margin: 0;
+    padding: 0;
+  }
 }
 
 </style>

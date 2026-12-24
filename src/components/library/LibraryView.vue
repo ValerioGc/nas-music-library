@@ -9,6 +9,7 @@ import {
 } from '@valeriogc/nas-base-app';
 import { useAction } from '@/composables/useAction';
 import { useAddMusic } from '@/composables/useAddMusic';
+import { useMobileViewport } from '@/composables/useMobileViewport';
 import { usePreferences } from '@/composables/usePreferences';
 import { useI18n } from '@/i18n';
 import { counted, fill } from '@/services/text';
@@ -30,6 +31,8 @@ import CoverCard from '@/components/library/CoverCard.vue';
 import DuplicatesDialog from '@/components/library/DuplicatesDialog.vue';
 import LibraryNotice from '@/components/library/LibraryNotice.vue';
 import LibraryToolbar from '@/components/library/LibraryToolbar.vue';
+import MobileHeader from '@/components/library/MobileHeader.vue';
+import OptionsDialog from '@/components/library/OptionsDialog.vue';
 import SelectionBar from '@/components/library/SelectionBar.vue';
 import TrackTable from '@/components/library/TrackTable.vue';
 import VirtualGrid from '@/components/library/VirtualGrid.vue';
@@ -47,6 +50,7 @@ const { locale, t } = useI18n();
 const library = useLibraryStore();
 const player = usePlayerStore();
 const { preferences } = usePreferences();
+const { isMobile } = useMobileViewport();
 const { busy: adding, message: addError, addFolder, addFiles } = useAddMusic();
 const { busy: removing, message: removeError, run: runRemoval } = useAction();
 
@@ -58,6 +62,9 @@ const selected = ref(new Set<number>());
 const editing = ref<Track[]>([]);
 const confirmingRemoval = ref(false);
 const duplicatesOpen = ref(false);
+const optionsOpen = ref(false);
+/** Selection asked for in the options, before any track is chosen. */
+const choosing = ref(false);
 const listing = useTemplateRef<{ scrollToTop: () => void }>('listing');
 
 const matching = computed(() =>
@@ -79,6 +86,10 @@ const tracks = computed(() => {
 });
 
 const chosen = computed(() => tracks.value.filter((track) => selected.value.has(track.id)));
+const allChosen = computed(
+  () => tracks.value.length > 0 && chosen.value.length === tracks.value.length,
+);
+const selecting = computed(() => choosing.value || chosen.value.length > 0);
 
 const nameOf = (item: TrackGroup) =>
   item.name || (props.section === 'tracks' ? '' : t.value.unknown[props.section]);
@@ -94,14 +105,34 @@ const summary = computed(() =>
     .filter(Boolean)
     .join(' · '),
 );
+/** The tab already names the section on a phone, so the heading counts what it holds. */
+const mobileHeading = computed(() => {
+  if (group.value) {
+    return { title: heading.value, subtitle: summary.value };
+  }
+  const total = counted(t.value.trackCount, tracks.value.length, locale.value);
+  const filter = incomplete.value ? [t.value.incomplete] : [];
+  if (props.section === 'tracks') {
+    return { title: total, subtitle: [...filter, formatTotal(tracks.value)].join(' · ') };
+  }
+  return {
+    title: counted(t.value.groupCount[props.section], groups.value.length, locale.value),
+    subtitle: [...filter, total].join(' · '),
+  };
+});
 const problem = computed(() => {
   const errors: Record<string, string> = t.value.errors;
   const failure = library.error && (errors[library.error] ?? errors.internal);
   return addError.value ?? removeError.value ?? failure;
 });
 
-watch([() => props.section, openGroup, () => library.libraryId], () => {
+function endSelection() {
   selected.value = new Set();
+  choosing.value = false;
+}
+
+watch([() => props.section, openGroup, () => library.libraryId], () => {
+  endSelection();
   albumSort.value = null;
   // The player opens a group whatever the search says.
   if (openGroup.value !== null && !group.value) {
@@ -143,19 +174,44 @@ async function removeChosen() {
   const ids = chosen.value.map((track) => track.id);
   await runRemoval(() => library.removeTracks(ids));
   confirmingRemoval.value = false;
-  selected.value = new Set();
+  endSelection();
 }
 
 function closeEditor() {
   editing.value = [];
-  selected.value = new Set();
+  endSelection();
+}
+
+function chooseAll() {
+  selected.value = new Set(allChosen.value ? [] : tracks.value.map((track) => track.id));
+  choosing.value = true;
+}
+
+/** Closes the options and goes on with the command chosen there. */
+function fromOptions(command: () => unknown) {
+  optionsOpen.value = false;
+  command();
 }
 
 </script>
 
 <template>
   <div class="library">
+    <template v-if="isMobile">
+      <MobileHeader
+        v-if="library.tracks.length > 0 && !selecting"
+        :title="mobileHeading.title"
+        :subtitle="mobileHeading.subtitle"
+        :inside="group !== null"
+        :playable="tracks.length > 0"
+        @back="openGroup = null"
+        @play="player.playFrom(tracks)"
+        @shuffle="player.playShuffled(tracks)"
+        @options="optionsOpen = true"
+      />
+    </template>
     <NasPageHeader
+      v-else
       class="library_header"
       :title="heading"
       :overview="library.library?.name"
@@ -212,10 +268,12 @@ function closeEditor() {
     </NasPageHeader>
 
     <LibraryToolbar
-      v-if="library.tracks.length > 0"
+      v-if="library.tracks.length > 0 && !(isMobile && group)"
       v-model:query="query"
       v-model:incomplete="incomplete"
       v-model:view="preferences.view"
+      class="library_toolbar"
+      :compact="isMobile"
       :listing="!showsGroups"
       :sort="sort"
       @sort="applySort"
@@ -223,14 +281,17 @@ function closeEditor() {
     />
     <LibraryNotice :status="library.status" :error="problem" />
     <SelectionBar
-      v-if="chosen.length > 0"
+      v-if="selecting"
       :count="chosen.length"
-      :editable="chosen.every((track) => !track.missing)"
-      :removable="chosen.every((track) => track.manual)"
+      :all="allChosen"
+      :editable="chosen.length > 0 && chosen.every((track) => !track.missing)"
+      :removable="chosen.length > 0 && chosen.every((track) => track.manual)"
+      :compact="isMobile"
+      @all="chooseAll"
       @play="player.playFrom(chosen)"
       @edit="editing = chosen"
       @remove="confirmingRemoval = true"
-      @clear="selected = new Set()"
+      @clear="endSelection"
     />
 
     <div class="library_content">
@@ -314,6 +375,8 @@ function closeEditor() {
         :columns="preferences.columns"
         :sort="sort"
         :selected="selected"
+        :compact="isMobile"
+        :selecting="selecting"
         @play="player.playFrom(tracks, $event)"
         @edit="editing = [$event]"
         @sort="sortBy"
@@ -339,6 +402,20 @@ function closeEditor() {
     </div>
 
     <TagEditor v-if="editing.length > 0" :tracks="editing" @close="closeEditor" />
+    <OptionsDialog
+      v-if="optionsOpen"
+      v-model:incomplete="incomplete"
+      v-model:view="preferences.view"
+      :listing="!showsGroups"
+      :sort="sort"
+      :adding="adding"
+      @sort="applySort"
+      @select="fromOptions(() => (choosing = true))"
+      @duplicates="fromOptions(() => (duplicatesOpen = true))"
+      @folder="fromOptions(addFolder)"
+      @files="fromOptions(addFiles)"
+      @close="optionsOpen = false"
+    />
     <DuplicatesDialog v-if="duplicatesOpen" @close="duplicatesOpen = false" />
     <NasConfirmDialog
       v-if="confirmingRemoval"
@@ -375,15 +452,12 @@ function closeEditor() {
 
 @media (max-width: $nas_mobile_breakpoint) {
   .library {
-    padding: 16px 16px 0;
+    gap: 8px;
+    padding: 10px 12px 0;
   }
 
-  .library_header {
-    flex-direction: column;
-
-    :deep(.header_actions) {
-      flex-flow: row wrap;
-    }
+  .library_toolbar {
+    order: -1;
   }
 }
 

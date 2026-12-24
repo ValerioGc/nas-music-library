@@ -14,6 +14,11 @@ export const en: typeof it = {
     genres: 'Unknown genre',
   },
   trackCount: { one: '{count} track', other: '{count} tracks' },
+  groupCount: {
+    artists: { one: '{count} artist', other: '{count} artists' },
+    albums: { one: '{count} album', other: '{count} albums' },
+    genres: { one: '{count} genre', other: '{count} genres' },
+  },
   columns: {
     title: 'Title',
     artist: 'Artist',
@@ -36,6 +41,7 @@ export const en: typeof it = {
   addFolder: 'Add folder',
   addFiles: 'Add files',
   settings: 'Settings',
+  options: 'Options',
   search: 'Search the library',
   view: { label: 'View', list: 'List', grid: 'Grid' },
   sortBy: 'Sort by',
@@ -47,6 +53,7 @@ export const en: typeof it = {
   shuffle: 'Shuffle',
   select: 'Select {title}',
   selectAll: 'Select all tracks',
+  selectTracks: 'Select tracks',
   selected: { one: '{count} track selected', other: '{count} tracks selected' },
   clearSelection: 'Clear selection',
   edit: 'Edit tags',
