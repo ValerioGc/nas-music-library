@@ -49,7 +49,11 @@ describe('following the backend', () => {
     await vi.advanceTimersByTimeAsync(5000);
     expect(reads()).toBe(1);
 
-    backend.routes['GET libraries/1/status'] = status({ revision: 2, scanning: true });
+    backend.routes['GET libraries/1/status'] = status({
+      revision: 2,
+      scanning: true,
+      done: 1,
+    });
     backend.routes['GET libraries/1/tracks'] = [track(1), track(2)];
     await vi.advanceTimersByTimeAsync(5000);
     expect(library.tracks).toHaveLength(2);
@@ -57,6 +61,41 @@ describe('following the backend', () => {
     const asked = backend.calls.length;
     await vi.advanceTimersByTimeAsync(1000);
     expect(backend.calls.length).toBe(asked + 1);
+  });
+
+  it('asks for the tracks more and more rarely while a scan adds them', async () => {
+    const backend = stubBackend(oneLibrary([]));
+    const library = useLibraryStore();
+    await library.start(null);
+    const reads = () => backend.sent('GET libraries/1/tracks').length;
+    let done = 0;
+    let scanning = true;
+    backend.routes['GET libraries/1/status'] = () => status({ revision: done, scanning, done });
+    backend.routes['GET libraries/1/tracks'] = () =>
+      Array.from({ length: done }, (_, index) => track(index + 1));
+    await vi.advanceTimersByTimeAsync(5000);
+    for (done = 10; done < 200; done += 10) {
+      await vi.advanceTimersByTimeAsync(1000);
+    }
+    expect(library.tracks.length).toBeGreaterThan(100);
+    expect(reads()).toBeLessThan(12);
+
+    scanning = false;
+    await vi.advanceTimersByTimeAsync(1000);
+    expect(library.tracks).toHaveLength(200);
+  });
+
+  it('shows a change made during a scan at once', async () => {
+    const backend = stubBackend({
+      ...oneLibrary([track(1), track(2)]),
+      'DELETE libraries/1/tracks': null,
+    });
+    const library = useLibraryStore();
+    await library.start(null);
+    backend.routes['GET libraries/1/status'] = status({ revision: 2, scanning: true });
+    backend.routes['GET libraries/1/tracks'] = [track(1)];
+    await library.removeTracks([2]);
+    expect(library.tracks).toHaveLength(1);
   });
 
   it('shows a failure until the backend answers again', async () => {

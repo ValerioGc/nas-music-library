@@ -30,8 +30,23 @@ export const useLibraryStore = defineStore('library', () => {
   /** Changes with the open library, so that a late answer about another one is dropped. */
   let opened = 0;
   let shownRevision: number | null = null;
+  /** Files the scan had read when the tracks were last asked for. */
+  let shownDone = 0;
 
-  async function refresh() {
+  /**
+   * Tells whether the tracks have to be read again. During a scan they are asked for only once they
+   * have grown by half, since each read carries the whole library.
+   */
+  function isBehind({ scanning, done, revision }: LibraryStatus): boolean {
+    // A count that starts again belongs to a new scan.
+    shownDone = Math.min(shownDone, done);
+    return (
+      revision !== shownRevision &&
+      (!scanning || shownRevision === null || done - shownDone >= tracks.value.length / 2)
+    );
+  }
+
+  async function refresh(edited = false) {
     const id = libraryId.value;
     const asked = opened;
     clearTimeout(timer);
@@ -40,11 +55,12 @@ export const useLibraryStore = defineStore('library', () => {
     }
     try {
       const current = document.hidden && !loading.value ? null : await api.fetchStatus(id);
-      if (current && current.revision !== shownRevision) {
+      if (current && (edited ? current.revision !== shownRevision : isBehind(current))) {
         const read = await api.fetchTracks(id);
         if (asked === opened) {
           tracks.value = read;
           shownRevision = current.revision;
+          shownDone = current.done;
         }
       }
       if (asked !== opened) {
@@ -100,7 +116,7 @@ export const useLibraryStore = defineStore('library', () => {
     }
     const answer = await run(libraryId.value);
     libraries.value = await api.fetchLibraries();
-    await refresh();
+    await refresh(true);
     return answer;
   }
 
