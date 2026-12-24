@@ -10,7 +10,7 @@ The FE tests are in `src/tests/unit`, `component`, `scripts` and `e2e`, with sub
 
 ## Interface
 
-- `stores/libraryStore.ts` holds the open library and asks for its status at intervals. The tracks are read again only when the revision changes.
+- `stores/libraryStore.ts` holds the open library and asks for its status at intervals. The tracks are read again only when the revision changes. During a scan they are read only once they have grown by half.
 - `stores/playerStore.ts` holds the queue and the state of the playback, and is the only user of `services/audioEngine.ts`, which wraps the audio elements.
 - `services/tracks.ts`, `duplicates.ts` and `trackList.ts` search, sort, group, compare and export the tracks in memory, without requests.
 - `composables/useVirtualList.ts` renders only the rows in view. The list and the covers both use it, so a library of tens of thousands of tracks scrolls like a small one.
@@ -19,11 +19,13 @@ The FE tests are in `src/tests/unit`, `component`, `scripts` and `e2e`, with sub
 ## Backend
 
 - `library/` keeps the libraries. `store.rs` is the database and `routes.rs` answers the interface. `scan.rs` compares the followed folders with the database and reads only the files whose size or date changed. `watcher.rs` starts a scan three seconds after the last change of a folder, and reads again every ten minutes the folders of the network disks, which announce no change.
-- `audio/` works on the files. `tags.rs` reads and writes the tags with `lofty`, and `covers.rs` keeps the reduced covers.
+- `audio/` works on the files. `tags.rs` reads and writes the tags with `lofty`, and `covers.rs` keeps the reduced covers, small for the lists and large for the rest.
 - `storage.rs` resolves the logical paths on the disks of the launcher registry and refuses a disk that is not mounted and a path that leaves it.
 - `documents.rs` keeps the preferences and `caches.rs` answers the cache page of the launcher.
 
 An edit of the tags is made on a hidden copy beside the file. The copy is read again, its audio is compared with the original, and only then it takes the place of the original with its permissions. An interrupted write leaves the original as it was, and a later scan removes a copy left behind. An edit is refused when the file changed in the meantime.
+
+The interface is sent with a content policy, `CONTENT_POLICY` in `main.rs`, so that a script slipped into the page is not run and nothing is loaded from another site. A new source of scripts, pictures or data has to be added there. The policy is not applied by the development server, so a change of this kind is tried with the backend.
 
 The work on files runs on blocking threads, never on the workers of the server. The errors go to the interface as a code, which the catalogues translate, and never carry a path of the system.
 
