@@ -1,0 +1,28 @@
+{
+  "manifest_version": 1,
+  "app": {
+    "id": "nas-music-library",
+    "name": "Music Library",
+    "version": "0.9.0",
+    "icon": "icon.svg",
+    "category": "media",
+    "system": false
+  },
+  "run": {
+    "exec": "bin/nas-music-library-axum",
+    "socket": "/run/nas-os/apps/nas-music-library.sock"
+  },
+  "ui": {
+    "protocol": 1
+  },
+  "provides": [
+    {
+      "capability": "cache",
+      "version": 1,
+      "endpoint": "/internal/cache"
+    }
+  ],
+  "permissions": {
+    "paths": ["/srv/storage"]
+  }
+}
