@@ -9,24 +9,31 @@ import { fill } from '@/services/text';
 import { formatDuration } from '@/services/tracks';
 import { useLibraryStore } from '@/stores/libraryStore';
 import { usePlayerStore } from '@/stores/playerStore';
+import type { Track } from '@/types/library';
 
 import CommonModal from '@/components/common/CommonModal.vue';
 import IconButton from '@/components/common/IconButton.vue';
 import duplicatesIcon from '@/assets/icons/duplicates.svg?url';
 import playIcon from '@/assets/icons/play.svg?url';
+import trashIcon from '@/assets/icons/trash.svg?url';
 
-const emit = defineEmits<{ close: [] }>();
+defineProps<{ error: string | null }>();
+const emit = defineEmits<{ remove: [track: Track]; close: [] }>();
 
 const { locale, t } = useI18n();
 const library = useLibraryStore();
 const player = usePlayerStore();
 
 const groups = computed(() => duplicateGroups(library.tracks));
+const hasFollowed = computed(() =>
+  groups.value.some((group) => group.some((track) => !library.isRemovable(track))),
+);
 
 </script>
 
 <template>
   <CommonModal :title="t.duplicates.title" @close="emit('close')">
+    <p v-if="error" class="alert_error" role="alert" data-testid="duplicates_error">{{ error }}</p>
     <NasEmptyState
       v-if="groups.length === 0"
       :title="t.duplicates.empty"
@@ -34,7 +41,10 @@ const groups = computed(() => duplicateGroups(library.tracks));
       data-testid="no_duplicates"
     />
     <template v-else>
-      <p class="description">{{ t.duplicates.description }}</p>
+      <p class="description">
+        {{ t.duplicates.description }}
+        <template v-if="hasFollowed">{{ t.errors.followed }}</template>
+      </p>
       <section
         v-for="group in groups"
         :key="group[0].id"
@@ -53,6 +63,13 @@ const groups = computed(() => duplicateGroups(library.tracks));
             <small>
               {{ formatDuration(track.durationMs) }}, {{ formatBytes(track.size, locale) }}
             </small>
+            <IconButton
+              v-if="library.isRemovable(track)"
+              :icon="trashIcon"
+              :label="fill(t.removeTrack, { title: track.title })"
+              data-testid="duplicate_remove"
+              @click="emit('remove', track)"
+            />
           </li>
         </ul>
       </section>

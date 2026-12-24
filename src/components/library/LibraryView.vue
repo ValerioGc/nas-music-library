@@ -18,13 +18,20 @@ import {
   filterTracks,
   formatTotal,
   groupTracks,
-  isIncomplete,
+  passesFilter,
   sortAlbum,
   sortTracks,
 } from '@/services/tracks';
 import { useLibraryStore } from '@/stores/libraryStore';
 import { usePlayerStore } from '@/stores/playerStore';
-import type { SectionCode, SortColumn, SortState, Track, TrackGroup } from '@/types/library';
+import type {
+  SectionCode,
+  SortColumn,
+  SortState,
+  Track,
+  TrackFilter,
+  TrackGroup,
+} from '@/types/library';
 
 import IconButton from '@/components/common/IconButton.vue';
 import CoverCard from '@/components/library/CoverCard.vue';
@@ -55,12 +62,13 @@ const { busy: adding, message: addError, addFolder, addFiles } = useAddMusic();
 const { busy: removing, message: removeError, run: runRemoval } = useAction();
 
 const query = ref('');
-const incomplete = ref(false);
+const filter = ref<TrackFilter>('all');
 /** Order asked for in the open album, which starts as the record is. */
 const albumSort = ref<SortState | null>(null);
 const selected = ref(new Set<number>());
 const editing = ref<Track[]>([]);
-const confirmingRemoval = ref(false);
+/** Tracks to remove, once it is confirmed. */
+const leaving = ref<Track[]>([]);
 const duplicatesOpen = ref(false);
 const optionsOpen = ref(false);
 /** Selection asked for in the options, before any track is chosen. */
@@ -68,9 +76,7 @@ const choosing = ref(false);
 const listing = useTemplateRef<{ scrollToTop: () => void }>('listing');
 
 const matching = computed(() =>
-  filterTracks(library.tracks, query.value).filter(
-    (track) => !incomplete.value || isIncomplete(track),
-  ),
+  filterTracks(library.tracks, query.value).filter((track) => passesFilter(track, filter.value)),
 );
 const groups = computed<TrackGroup[]>(() =>
   props.section === 'tracks' ? [] : groupTracks(matching.value, props.section),
@@ -90,6 +96,12 @@ const allChosen = computed(
   () => tracks.value.length > 0 && chosen.value.length === tracks.value.length,
 );
 const selecting = computed(() => choosing.value || chosen.value.length > 0);
+/** A file just added is out of reach until the scan reads it. */
+const unreachable = computed(() =>
+  library.status.scanning
+    ? []
+    : library.tracks.filter((track) => track.missing && library.isRemovable(track)),
+);
 
 const nameOf = (item: TrackGroup) =>
   item.name || (props.section === 'tracks' ? '' : t.value.unknown[props.section]);
@@ -111,14 +123,22 @@ const mobileHeading = computed(() => {
     return { title: heading.value, subtitle: summary.value };
   }
   const total = counted(t.value.trackCount, tracks.value.length, locale.value);
-  const filter = incomplete.value ? [t.value.incomplete] : [];
+  const narrowed = filter.value === 'all' ? [] : [t.value.filters[filter.value]];
   if (props.section === 'tracks') {
-    return { title: total, subtitle: [...filter, formatTotal(tracks.value)].join(' · ') };
+    return { title: total, subtitle: [...narrowed, formatTotal(tracks.value)].join(' · ') };
   }
   return {
     title: counted(t.value.groupCount[props.section], groups.value.length, locale.value),
-    subtitle: [...filter, total].join(' · '),
+    subtitle: [...narrowed, total].join(' · '),
   };
+});
+const removalMessage = computed(() => {
+  if (leaving.value.length > 0 && leaving.value.every((track) => track.missing)) {
+    return t.value.removeDialog.unreachable;
+  }
+  return leaving.value.length === 1
+    ? fill(t.value.removeDialog.single, { file: library.location(leaving.value[0].path) })
+    : t.value.removeDialog.message;
 });
 const problem = computed(() => {
   const errors: Record<string, string> = t.value.errors;
@@ -137,10 +157,10 @@ watch([() => props.section, openGroup, () => library.libraryId], () => {
   // The player opens a group whatever the search says.
   if (openGroup.value !== null && !group.value) {
     query.value = '';
-    incomplete.value = false;
+    filter.value = 'all';
   }
 });
-watch([query, incomplete, sort], () => listing.value?.scrollToTop());
+watch([query, filter, sort, () => preferences.value.coverSize], () => listing.value?.scrollToTop());
 // An edit or a search can leave the open group without tracks.
 watch(group, (current) => {
   if (!current && !library.loading) {
@@ -170,10 +190,10 @@ function sortBy(column: SortColumn) {
   applySort({ column, direction: descending ? 'desc' : 'asc' });
 }
 
-async function removeChosen() {
-  const ids = chosen.value.map((track) => track.id);
+async function removeLeaving() {
+  const ids = leaving.value.map((track) => track.id);
   await runRemoval(() => library.removeTracks(ids));
-  confirmingRemoval.value = false;
+  leaving.value = [];
   endSelection();
 }
 
@@ -270,7 +290,7 @@ function fromOptions(command: () => unknown) {
     <LibraryToolbar
       v-if="library.tracks.length > 0 && !(isMobile && group)"
       v-model:query="query"
-      v-model:incomplete="incomplete"
+      v-model:filter="filter"
       v-model:view="preferences.view"
       class="library_toolbar"
       :compact="isMobile"
@@ -279,18 +299,23 @@ function fromOptions(command: () => unknown) {
       @sort="applySort"
       @duplicates="duplicatesOpen = true"
     />
-    <LibraryNotice :status="library.status" :error="problem" />
+    <LibraryNotice
+      :status="library.status"
+      :error="problem"
+      :unreachable="unreachable.length"
+      @remove="leaving = unreachable"
+    />
     <SelectionBar
       v-if="selecting"
       :count="chosen.length"
       :all="allChosen"
       :editable="chosen.length > 0 && chosen.every((track) => !track.missing)"
-      :removable="chosen.length > 0 && chosen.every((track) => track.manual)"
+      :removable="chosen.length > 0 && chosen.every(library.isRemovable)"
       :compact="isMobile"
       @all="chooseAll"
       @play="player.playFrom(chosen)"
       @edit="editing = chosen"
-      @remove="confirmingRemoval = true"
+      @remove="leaving = chosen"
       @clear="endSelection"
     />
 
@@ -357,6 +382,7 @@ function fromOptions(command: () => unknown) {
         ref="listing"
         v-slot="{ item }"
         :key="section"
+        :size="preferences.coverSize"
         :items="groups"
         :key-of="(item) => item.key"
       >
@@ -387,6 +413,7 @@ function fromOptions(command: () => unknown) {
         v-else
         ref="listing"
         v-slot="{ item }"
+        :size="preferences.coverSize"
         :items="tracks"
         :key-of="(item) => item.id"
       >
@@ -404,7 +431,7 @@ function fromOptions(command: () => unknown) {
     <TagEditor v-if="editing.length > 0" :tracks="editing" @close="closeEditor" />
     <OptionsDialog
       v-if="optionsOpen"
-      v-model:incomplete="incomplete"
+      v-model:filter="filter"
       v-model:view="preferences.view"
       :listing="!showsGroups"
       :sort="sort"
@@ -416,17 +443,22 @@ function fromOptions(command: () => unknown) {
       @files="fromOptions(addFiles)"
       @close="optionsOpen = false"
     />
-    <DuplicatesDialog v-if="duplicatesOpen" @close="duplicatesOpen = false" />
+    <DuplicatesDialog
+      v-if="duplicatesOpen"
+      :error="removeError"
+      @remove="leaving = [$event]"
+      @close="duplicatesOpen = false"
+    />
     <NasConfirmDialog
-      v-if="confirmingRemoval"
-      :title="t.removeDialog.title"
-      :message="t.removeDialog.message"
+      v-if="leaving.length > 0"
+      :title="counted(t.removeDialog.title, leaving.length, locale)"
+      :message="removalMessage"
       :cancel-label="t.cancel"
       :confirm-label="t.remove"
       :busy="removing"
       confirm-testid="confirm_removal"
-      @cancel="confirmingRemoval = false"
-      @confirm="removeChosen"
+      @cancel="leaving = []"
+      @confirm="removeLeaving"
     />
   </div>
 </template>

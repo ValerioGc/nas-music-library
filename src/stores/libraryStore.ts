@@ -139,6 +139,14 @@ export const useLibraryStore = defineStore('library', () => {
     return [readable.disk, readable.path].filter(Boolean).join('/');
   }
 
+  /** Only a file added on its own can be removed, as a followed folder would add it back. */
+  function isRemovable({ manual, path }: Track): boolean {
+    const followed = library.value?.folders.some(
+      (folder) => folder === '/' || path === folder || path.startsWith(`${folder}/`),
+    );
+    return manual && !followed;
+  }
+
   onScopeDispose(() => {
     opened += 1;
     clearTimeout(timer);
@@ -165,5 +173,6 @@ export const useLibraryStore = defineStore('library', () => {
     importFrom,
     apply,
     location,
+    isRemovable,
   };
 });

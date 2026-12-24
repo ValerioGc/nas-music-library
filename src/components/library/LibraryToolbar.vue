@@ -1,21 +1,23 @@
 <script setup lang="ts">
 
 import { useI18n } from '@/i18n';
-import type { SortState, ViewMode } from '@/types/library';
+import type { SortState, TrackFilter, ViewMode } from '@/types/library';
 
 import IconButton from '@/components/common/IconButton.vue';
+import CoverSizeSelect from '@/components/library/CoverSizeSelect.vue';
+import FilterSelect from '@/components/library/FilterSelect.vue';
 import ListingControls from '@/components/library/ListingControls.vue';
 import duplicatesIcon from '@/assets/icons/duplicates.svg?url';
 
 /**
- * `listing` is false where groups are shown, which have a single order and view. `compact` leaves
+ * `listing` is false where groups are shown, which have a single order and always show covers. `compact` leaves
  * only the search, as the rest is in the options.
  */
 defineProps<{ listing: boolean; sort: SortState | null; compact: boolean }>();
 const emit = defineEmits<{ sort: [sort: SortState]; duplicates: [] }>();
 
 const query = defineModel<string>('query', { required: true });
-const incomplete = defineModel<boolean>('incomplete', { required: true });
+const filter = defineModel<TrackFilter>('filter', { required: true });
 const view = defineModel<ViewMode>('view', { required: true });
 
 const { t } = useI18n();
@@ -34,15 +36,8 @@ const { t } = useI18n();
     />
 
     <template v-if="!compact">
-      <button
-        type="button"
-        class="app_button app_button--small"
-        :aria-pressed="incomplete"
-        data-testid="filter_incomplete"
-        @click="incomplete = !incomplete"
-      >
-        {{ t.incomplete }}
-      </button>
+      <FilterSelect v-model="filter" class="toolbar_filter" />
+      <CoverSizeSelect v-if="!listing || view === 'grid'" />
       <ListingControls
         v-if="listing"
         v-model:view="view"
@@ -70,8 +65,17 @@ const { t } = useI18n();
 
 .toolbar_search {
   @extend %field_control;
-  flex: 1 1 220px;
+  flex: 1 1 150px;
   width: auto;
+}
+
+// The choices already tell what they are, so the room goes to the search.
+.toolbar_filter {
+  width: 160px;
+
+  :deep(span) {
+    display: none;
+  }
 }
 
 </style>

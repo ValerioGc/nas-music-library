@@ -74,3 +74,9 @@ export interface SortState {
 export type OptionalColumn = Exclude<SortColumn, 'title'>;
 
 export type ViewMode = 'list' | 'grid';
+
+export type CoverSize = 'small' | 'medium' | 'large';
+
+/** Tracks to show, by what is missing in them. `incomplete` stands for any tag or the cover. */
+export type TrackFilter =
+  'all' | 'incomplete' | 'cover' | 'artist' | 'album' | 'year' | 'genre' | 'file';

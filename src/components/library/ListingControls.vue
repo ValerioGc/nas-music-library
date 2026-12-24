@@ -1,10 +1,12 @@
 <script setup lang="ts">
 
+import { computed } from 'vue';
 import { OPTIONAL_COLUMNS } from '@/composables/usePreferences';
 import { useI18n } from '@/i18n';
 import type { SortColumn, SortState, ViewMode } from '@/types/library';
 
 import IconButton from '@/components/common/IconButton.vue';
+import SelectField from '@/components/common/SelectField.vue';
 import collapseIcon from '@/assets/icons/collapse.svg?url';
 import expandIcon from '@/assets/icons/expand.svg?url';
 import gridIcon from '@/assets/icons/grid.svg?url';
@@ -13,15 +15,19 @@ import listIcon from '@/assets/icons/list.svg?url';
 const COLUMNS: SortColumn[] = ['title', ...OPTIONAL_COLUMNS];
 
 /** `sortable` is false where the headings of the list already set the order. */
-defineProps<{ sort: SortState | null; sortable: boolean }>();
+const props = defineProps<{ sort: SortState | null; sortable: boolean }>();
 const emit = defineEmits<{ sort: [sort: SortState] }>();
 
 const view = defineModel<ViewMode>('view', { required: true });
 
 const { t } = useI18n();
 
-function changeColumn(event: Event, direction: SortState['direction']) {
-  emit('sort', { column: (event.target as HTMLSelectElement).value as SortColumn, direction });
+const columns = computed(() => COLUMNS.map((value) => ({ value, label: t.value.columns[value] })));
+
+function changeColumn(column: SortColumn | undefined) {
+  if (column) {
+    emit('sort', { column, direction: props.sort?.direction ?? 'asc' });
+  }
 }
 
 </script>
@@ -29,18 +35,14 @@ function changeColumn(event: Event, direction: SortState['direction']) {
 <template>
   <div class="listing_controls">
     <template v-if="sortable">
-      <label class="listing_sort">
-        <span class="listing_label">{{ t.sortBy }}</span>
-        <select
-          :value="sort?.column"
-          data-testid="sort_column"
-          @change="changeColumn($event, sort?.direction ?? 'asc')"
-        >
-          <option v-for="column in COLUMNS" :key="column" :value="column">
-            {{ t.columns[column] }}
-          </option>
-        </select>
-      </label>
+      <SelectField
+        class="listing_sort"
+        :model-value="sort?.column"
+        :label="t.sortBy"
+        :options="columns"
+        testid="sort_column"
+        @update:model-value="changeColumn"
+      />
       <IconButton
         v-if="sort"
         :icon="sort.direction === 'asc' ? expandIcon : collapseIcon"
@@ -71,27 +73,13 @@ function changeColumn(event: Event, direction: SortState['direction']) {
 
 <style scoped lang="scss">
 
-.listing_controls,
-.listing_sort {
+.listing_controls {
   @extend %fx_row_center;
   gap: 8px;
 }
 
 .listing_sort {
   flex: 1;
-
-  select {
-    @extend %field_control;
-    flex: 1;
-    width: auto;
-    min-width: 0;
-  }
-}
-
-.listing_label {
-  color: var(--nas-muted);
-  font-size: 13px;
-  white-space: nowrap;
 }
 
 .listing_view {

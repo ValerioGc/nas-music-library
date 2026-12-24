@@ -1,5 +1,12 @@
 import { normalized } from '@/services/text';
-import type { GroupSection, SortColumn, SortState, Track, TrackGroup } from '@/types/library';
+import type {
+  GroupSection,
+  SortColumn,
+  SortState,
+  Track,
+  TrackFilter,
+  TrackGroup,
+} from '@/types/library';
 
 const SEARCHED = ['title', 'artist', 'album', 'genre'] as const;
 const DESCRIPTIVE = ['artist', 'album', 'year', 'genre'] as const;
@@ -15,9 +22,22 @@ export function filterTracks(tracks: Track[], query: string): Track[] {
     : tracks;
 }
 
-/** Tells a track with a tag or the cover missing. */
-export function isIncomplete(track: Track): boolean {
-  return !track.hasCover || DESCRIPTIVE.some((field) => track[field] === null);
+export const TRACK_FILTERS: TrackFilter[] = ['all', 'incomplete', 'cover', ...DESCRIPTIVE, 'file'];
+
+/** Tells whether a filter keeps a track. */
+export function passesFilter(track: Track, filter: TrackFilter): boolean {
+  switch (filter) {
+    case 'all':
+      return true;
+    case 'incomplete':
+      return !track.hasCover || DESCRIPTIVE.some((field) => track[field] === null);
+    case 'cover':
+      return !track.hasCover;
+    case 'file':
+      return track.missing;
+    default:
+      return track[filter] === null;
+  }
 }
 
 function valueOf(track: Track, column: SortColumn): string | number | null {

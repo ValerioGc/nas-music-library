@@ -1,9 +1,11 @@
 <script setup lang="ts">
 
 import { useI18n } from '@/i18n';
-import type { SortState, ViewMode } from '@/types/library';
+import type { SortState, TrackFilter, ViewMode } from '@/types/library';
 
 import CommonModal from '@/components/common/CommonModal.vue';
+import CoverSizeSelect from '@/components/library/CoverSizeSelect.vue';
+import FilterSelect from '@/components/library/FilterSelect.vue';
 import ListingControls from '@/components/library/ListingControls.vue';
 
 /** What the toolbar and the header hold on a wide window. */
@@ -18,7 +20,7 @@ const emit = defineEmits<{
   close: [];
 }>();
 
-const incomplete = defineModel<boolean>('incomplete', { required: true });
+const filter = defineModel<TrackFilter>('filter', { required: true });
 const view = defineModel<ViewMode>('view', { required: true });
 
 const { t } = useI18n();
@@ -26,7 +28,12 @@ const { t } = useI18n();
 </script>
 
 <template>
-  <CommonModal class="options_modal" :title="t.options" @close="emit('close')">
+  <CommonModal
+    class="options_modal"
+    :class="{ is_listing: listing }"
+    :title="t.options"
+    @close="emit('close')"
+  >
     <div class="options">
       <ListingControls
         v-if="listing"
@@ -35,10 +42,8 @@ const { t } = useI18n();
         :sort="sort"
         @sort="emit('sort', $event)"
       />
-      <label class="options_filter">
-        <input v-model="incomplete" type="checkbox" data-testid="filter_incomplete" />
-        {{ t.incomplete }}
-      </label>
+      <CoverSizeSelect v-if="!listing || view === 'grid'" />
+      <FilterSelect v-model="filter" />
 
       <button
         v-if="listing && view === 'list'"
@@ -82,21 +87,20 @@ const { t } = useI18n();
 <style scoped lang="scss">
 
 .options_modal {
-  --nas-modal-height: 420px;
+  --nas-modal-height: 360px;
+
+  // Tracks can also be sorted and selected.
+  &.is_listing {
+    --nas-modal-height: 414px;
+  }
 }
 
 .options {
   display: grid;
   gap: 12px;
-}
 
-.options_filter {
-  @extend %fx_row_center;
-  gap: 10px;
-  min-height: 36px;
-
-  input {
-    accent-color: var(--accent);
+  :deep(.select_field span) {
+    min-width: 72px;
   }
 }
 

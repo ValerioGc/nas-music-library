@@ -2,29 +2,37 @@
 
 import { computed, ref, watch } from 'vue';
 import { useVirtualList } from '@/composables/useVirtualList';
+import type { CoverSize } from '@/types/library';
 
-const props = defineProps<{ items: T[]; keyOf: (item: T) => string | number }>();
+const props = defineProps<{
+  items: T[];
+  keyOf: (item: T) => string | number;
+  size: CoverSize;
+}>();
 
-/** Narrowest card, and the height of what is written under its cover. */
-const CARD_WIDTH = 168;
+/** Narrowest card for each size, and the height of what is written under its cover. */
+const CARD_WIDTHS: Record<CoverSize, number> = { small: 96, medium: 168, large: 260 };
 const CAPTION_HEIGHT = 60;
 const GAP = 16;
 
+const cardWidth = computed(() => CARD_WIDTHS[props.size]);
 const rowCount = ref(0);
-const rowHeight = ref(CARD_WIDTH + CAPTION_HEIGHT + GAP);
+const rowHeight = ref(cardWidth.value + CAPTION_HEIGHT + GAP);
 const { container, width, range, offset, total, onScroll, scrollToTop } = useVirtualList(
   rowCount,
   rowHeight,
 );
 
-const perRow = computed(() => Math.max(1, Math.floor((width.value + GAP) / (CARD_WIDTH + GAP))));
+const perRow = computed(() =>
+  Math.max(1, Math.floor((width.value + GAP) / (cardWidth.value + GAP))),
+);
 
 watch(
-  [() => props.items.length, perRow, width],
+  [() => props.items.length, perRow, width, cardWidth],
   () => {
     const card = (width.value + GAP) / perRow.value - GAP;
     rowCount.value = Math.ceil(props.items.length / perRow.value);
-    rowHeight.value = Math.max(card, CARD_WIDTH) + CAPTION_HEIGHT + GAP;
+    rowHeight.value = Math.max(card, cardWidth.value) + CAPTION_HEIGHT + GAP;
   },
   { immediate: true },
 );

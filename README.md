@@ -5,9 +5,9 @@ External application for the NAS launcher. It keeps the music of the NAS in one 
 ## What it does
 
 - **Libraries**. A library follows some folders and may also hold files added one by one. New, changed and deleted files of a followed folder update the library by themselves. A folder whose disk is not mounted keeps its tracks, marked as out of reach, until it comes back. Deleting a library or removing a folder never touches the files.
-- **Views**. Tracks are shown as a list or as covers, and can be browsed by artist, album and genre. They can be searched, sorted and narrowed to the ones with something missing in their tags. An album follows its discs and track numbers. Tracks that look like copies of each other are listed together.
+- **Views**. Tracks are shown as a list or as covers, and can be browsed by artist, album and genre. They can be searched, sorted and narrowed to the ones without a cover, a tag or a reachable file. The covers have three sizes. An album follows its discs and track numbers. Tracks that look like copies of each other are listed together. The files added one by one can be removed from there, and all at once when they are out of reach. The file itself is never deleted.
 - **Player**. It has a queue, shuffle, repeat, volume, a full view with the next tracks, the keys of the keyboard and the media controls of the device. The next file is opened shortly before the end of the current one. The ReplayGain of a track, when present, only turns the volume down. The music goes on while another application is in front, and stops when the window of the app is closed.
-- **Tags**. Title, artist, album, year, genre and cover are written in the original files, for one track or for a selection.
+- **Tags**. Title, artist, album, year, genre and cover are written in the original files, for one track or for a selection. A cover can be given to the whole album, and the genres already in the library are suggested.
 - **Import and export**. A library is saved to a JSON file and read back, joined to the present one or in its place. The list of its tracks can be saved as CSV or text.
 
 The formats are MP3, FLAC, M4A, OGG and WAV. Files are never converted, so a codec the browser does not know is reported and not played.

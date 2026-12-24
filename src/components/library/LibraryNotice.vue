@@ -5,7 +5,13 @@ import { useI18n } from '@/i18n';
 import { counted, fill } from '@/services/text';
 import type { LibraryStatus } from '@/types/library';
 
-const props = defineProps<{ status: LibraryStatus; error: string | null }>();
+const props = defineProps<{
+  status: LibraryStatus;
+  error: string | null;
+  /** Files added on their own that cannot be reached. */
+  unreachable: number;
+}>();
+const emit = defineEmits<{ remove: [] }>();
 
 const { locale, t } = useI18n();
 
@@ -29,6 +35,17 @@ const progress = computed(() => {
   <p v-if="status.offline.length > 0" class="notice" data-testid="offline_folders">
     {{ counted(t.scan.offline, status.offline.length, locale) }}
   </p>
+  <div v-if="unreachable > 0" class="notice" data-testid="unreachable_files">
+    <span>{{ counted(t.scan.unreachable, unreachable, locale) }}</span>
+    <button
+      type="button"
+      class="app_button app_button--small"
+      data-testid="remove_unreachable"
+      @click="emit('remove')"
+    >
+      {{ t.removeTracks }}
+    </button>
+  </div>
 </template>
 
 <style scoped lang="scss">
@@ -39,6 +56,10 @@ const progress = computed(() => {
   margin: 0;
   color: var(--nas-muted);
   font-size: 13px;
+
+  .app_button {
+    flex: none;
+  }
 
   progress {
     width: 180px;
