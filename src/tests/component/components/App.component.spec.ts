@@ -7,6 +7,7 @@ import { FakeAudio, stubAudio } from '@tests/helpers/audio';
 import { libraryOf, oneLibrary, refusal, status, stubBackend } from '@tests/helpers/backend';
 import { track } from '@tests/helpers/tracks';
 import { byId, click, exists, mountInPage, type } from '../helpers/mount';
+import { setMobile } from '../helpers/viewport';
 
 const tracks = [track(1), track(2, { album: 'Second' })];
 let app: VueWrapper;
@@ -118,6 +119,20 @@ describe('App', () => {
     expect(exists('library_new_name')).toBe(true);
     await click('modal_close');
     expect(exists('library_new_name')).toBe(false);
+  });
+
+  it('names the library beside the settings and shrinks the player on a phone', async () => {
+    setMobile(true);
+    await start();
+    expect(byId('library_title').textContent).toContain('Library 1');
+    expect(byId('open_settings').getAttribute('aria-label')).toBe('Impostazioni');
+    await click('track_row');
+    expect(exists('player_mini')).toBe(true);
+    expect(exists('player_bar')).toBe(false);
+    setMobile(false);
+    await flushPromises();
+    expect(exists('player_bar')).toBe(true);
+    expect(exists('library_title')).toBe(false);
   });
 
   it('answers to the media keys of the device', async () => {

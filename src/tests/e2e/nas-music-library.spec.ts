@@ -85,3 +85,28 @@ test('removes a library and leaves the files', async ({ page, request }) => {
   await expect(page.getByTestId('library_name')).not.toHaveValue('removed');
   expect((await request.get('/api/file?path=/removed/Alfa.wav')).ok()).toBe(true);
 });
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 390, height: 780 }, hasTouch: true, isMobile: true });
+
+  test('plays with a tap and selects from the options', async ({ page, request }) => {
+    await seed(request, 'phone');
+    await open(page, 'phone');
+    await titles(page).nth(1).tap();
+    await expect(page.getByTestId('player_mini')).toContainText('Beta');
+    await page.getByTestId('player_expand').tap();
+    await expect(page.getByTestId('player_full').getByRole('heading').first()).toHaveText('Beta');
+    await page.getByTestId('player_collapse').tap();
+    await page.getByTestId('open_options').tap();
+    await page.getByTestId('select_tracks').tap();
+    await titles(page).first().tap();
+    await expect(page.getByTestId('player_mini')).toContainText('Beta');
+    await expect(page.getByTestId('selection_play')).toBeEnabled();
+
+    const settings = await page.getByTestId('open_settings').boundingBox();
+    const library = await page.getByTestId('library_select').boundingBox();
+    const section = await page.getByTestId('section_tracks').boundingBox();
+    expect(settings!.y).toBeLessThan(library!.y + library!.height);
+    expect(section!.y).toBeGreaterThanOrEqual(settings!.y + settings!.height);
+  });
+});

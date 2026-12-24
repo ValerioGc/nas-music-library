@@ -9,6 +9,7 @@ import type { SectionCode, Track } from '@/types/library';
 import { libraryOf, refusal, status } from '@tests/helpers/backend';
 import { track } from '@tests/helpers/tracks';
 import { byId, click, exists, mountInPage, openLibrary, type } from '../../helpers/mount';
+import { setMobile } from '../../helpers/viewport';
 
 vi.mock('@/services/nasShell', () => ({ pickNasFolder: vi.fn(), pickNasTracks: vi.fn() }));
 
@@ -294,6 +295,106 @@ describe('the duplicates', () => {
 
   it('tells when there are none', async () => {
     await open();
+    await click('open_duplicates');
+    expect(exists('no_duplicates')).toBe(true);
+  });
+});
+
+describe('on a phone', () => {
+  beforeEach(() => setMobile(true));
+
+  const heading = () => view.get('h1').text();
+
+  it('counts what a section holds and plays a track with a tap', async () => {
+    await open();
+    const player = usePlayerStore();
+    expect(heading()).toBe('3 brani');
+    expect(exists('sort_title')).toBe(false);
+    expect(byId('track_row').textContent).toContain('Ann');
+    await click('track_row');
+    expect(player.current?.title).toBe('Alfa');
+    byId('track_row').dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+    expect(player.playing).toBe(true);
+    await click('track_row');
+    expect(player.playing).toBe(false);
+    await click('play_all');
+    expect(player.playing).toBe(true);
+    await click('shuffle_all');
+    expect(player.shuffling).toBe(true);
+    await click('track_edit');
+    expect(exists('field_title')).toBe(true);
+  });
+
+  it('opens a group without the search and goes back', async () => {
+    await open('albums');
+    expect(heading()).toBe('2 album');
+    all('cover_card')[1].click();
+    await flushPromises();
+    expect(heading()).toBe('Late');
+    expect(exists('library_search')).toBe(false);
+    await click('group_back');
+    expect(heading()).toBe('2 album');
+  });
+
+  it('sorts, filters and changes the view from the options', async () => {
+    await open();
+    await click('open_options');
+    await click('sort_direction');
+    expect(rows()).toEqual(['Gamma', 'Beta', 'Alfa']);
+    await click('filter_incomplete');
+    expect(rows()).toEqual(['Gamma']);
+    expect(view.text()).toContain('Dati mancanti · 1 min');
+    await click('view_grid');
+    expect(exists('select_tracks')).toBe(false);
+    await click('modal_close');
+    expect(exists('sort_direction')).toBe(false);
+    expect(cards()).toEqual(['Gamma']);
+  });
+
+  it('selects from the options and ends when asked to', async () => {
+    await open();
+    await click('open_options');
+    await click('select_tracks');
+    expect((byId('selection_play') as HTMLButtonElement).disabled).toBe(true);
+    expect(exists('track_edit')).toBe(false);
+    await click('track_row');
+    await click('track_play');
+    expect(usePlayerStore().current).toBeNull();
+    expect(view.text()).toContain('0 brani selezionati');
+    await click('select_all');
+    expect(view.text()).toContain('3 brani selezionati');
+    await click('select_all');
+    expect(view.text()).toContain('0 brani selezionati');
+    await click('selection_clear');
+    expect(exists('selection_clear')).toBe(false);
+  });
+
+  it('starts a selection with a long press', async () => {
+    await open();
+    const press = () => {
+      const event = new MouseEvent('contextmenu', { bubbles: true, cancelable: true });
+      byId('track_row').dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    expect(press()).toBe(true);
+    await flushPromises();
+    expect(view.text()).toContain('1 brano selezionato');
+    expect(press()).toBe(false);
+  });
+
+  it('adds music and looks for duplicates from the options', async () => {
+    const backend = await open();
+    backend.routes['POST libraries/1/folders'] = libraryOf(1);
+    backend.routes['POST libraries/1/files'] = null;
+    vi.mocked(pickNasFolder).mockResolvedValue('/disk/Music');
+    vi.mocked(pickNasTracks).mockResolvedValue(['/disk/a.mp3']);
+    await click('open_options');
+    await click('add_folder');
+    await click('open_options');
+    await click('add_files');
+    expect(backend.sent('POST libraries/1/folders')).toHaveLength(1);
+    expect(backend.sent('POST libraries/1/files')).toHaveLength(1);
+    await click('open_options');
     await click('open_duplicates');
     expect(exists('no_duplicates')).toBe(true);
   });

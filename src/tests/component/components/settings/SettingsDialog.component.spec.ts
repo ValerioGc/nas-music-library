@@ -17,6 +17,7 @@ import {
   submit,
   type,
 } from '../../helpers/mount';
+import { setMobile } from '../../helpers/viewport';
 
 vi.mock('@/services/download', () => ({ downloadText: vi.fn() }));
 vi.mock('@/services/nasShell', () => ({ pickNasFolder: vi.fn(), pickNasTracks: vi.fn() }));
@@ -102,6 +103,12 @@ describe('the folders', () => {
 });
 
 describe('the columns', () => {
+  it('are left out on a phone, where the list has none', async () => {
+    setMobile(true);
+    await open();
+    expect(exists('column_genre')).toBe(false);
+  });
+
   it('chooses what the list shows', async () => {
     await open();
     await click('column_genre');

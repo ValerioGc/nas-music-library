@@ -2,6 +2,7 @@ import { flushPromises, type VueWrapper } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import PlayerBar from '@/components/player/PlayerBar.vue';
 import PlayerFull from '@/components/player/PlayerFull.vue';
+import PlayerMini from '@/components/player/PlayerMini.vue';
 import { usePlayerStore } from '@/stores/playerStore';
 import { FakeAudio } from '@tests/helpers/audio';
 import { track } from '@tests/helpers/tracks';
@@ -75,7 +76,31 @@ describe('PlayerBar', () => {
   });
 });
 
+describe('PlayerMini', () => {
+  it('plays, goes on and opens the full view', async () => {
+    const player = await play(PlayerMini);
+    FakeAudio.last.at(15, 60);
+    await flushPromises();
+    expect(view.get('.player_line').attributes('style')).toContain('scaleX(0.25)');
+    await click('player_toggle');
+    expect(player.playing).toBe(false);
+    await click('player_next');
+    expect(player.current?.id).toBe(2);
+    await click('player_expand');
+    expect(player.expanded).toBe(true);
+    player.close();
+    await flushPromises();
+    expect(view.get('.player_line').attributes('style')).toContain('scaleX(0)');
+  });
+});
+
 describe('PlayerFull', () => {
+  it('closes the player', async () => {
+    const player = await play(PlayerFull);
+    await click('player_full_close');
+    expect(player.current).toBeNull();
+  });
+
   it('shows the queue and jumps in it', async () => {
     const player = await play(PlayerFull);
     const items = document.querySelectorAll<HTMLElement>('[data-testid="queue_item"]');
