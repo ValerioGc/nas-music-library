@@ -7,10 +7,12 @@ import type { Track } from '@/types/library';
 
 import tracksIcon from '@/assets/icons/tracks.svg?url';
 
-const props = defineProps<{ track: Track | null }>();
+const props = defineProps<{ track: Track | null; small?: boolean }>();
 
 const failed = ref(false);
-const url = computed(() => (props.track && !props.track.missing ? coverUrl(props.track) : null));
+const url = computed(() =>
+  props.track && !props.track.missing ? coverUrl(props.track, props.small) : null,
+);
 
 watch(url, () => {
   failed.value = false;

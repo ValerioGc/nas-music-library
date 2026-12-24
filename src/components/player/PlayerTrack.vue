@@ -15,7 +15,7 @@ const player = usePlayerStore();
 
 <template>
   <span class="player_track">
-    <CoverImage class="player_cover" :track="track" />
+    <CoverImage class="player_cover" :track="track" small />
     <span class="player_text">
       <strong data-testid="player_title">{{ track.title }}</strong>
       <small v-if="player.error" class="tone_text_error" role="alert">

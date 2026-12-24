@@ -1,6 +1,7 @@
 use super::*;
 use crate::{
     audio::{
+        covers::CoverSize,
         fixtures::{png, tagged},
         tags,
     },
@@ -33,7 +34,7 @@ async fn the_launcher_reads_and_empties_the_covers() {
     let song = fixture.disk("one.mp3");
     tagged(&song, "One");
     tags::write_cover(&song, Some(&png(8, 8))).unwrap();
-    fixture.service.covers.of(&song).unwrap();
+    fixture.service.covers.of(&song, CoverSize::Large).unwrap();
 
     let (status, listed) = call(&fixture, "GET", "/internal/cache").await;
     assert_eq!(status, StatusCode::OK);

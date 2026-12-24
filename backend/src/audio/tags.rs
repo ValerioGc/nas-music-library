@@ -26,7 +26,7 @@ const STAGING_PREFIX: &str = ".nas-music-library-";
 const STAGING_MAX_AGE: Duration = Duration::from_secs(60 * 60);
 
 pub const MAX_COVER_BYTES: usize = 5 * 1024 * 1024;
-const MAX_COVER_PIXELS: u64 = 16 * 1024 * 1024;
+pub const MAX_COVER_PIXELS: u64 = 16 * 1024 * 1024;
 const MAX_TEXT: usize = 512;
 const YEARS: std::ops::RangeInclusive<u32> = 1000..=9999;
 

@@ -225,7 +225,7 @@ defineExpose({ scrollToTop });
             />
           </span>
           <span class="cell_cover" role="cell">
-            <CoverImage :track="track" />
+            <CoverImage :track="track" small />
             <IconButton
               class="cell_play"
               :icon="isCurrent(track) && playing ? pauseIcon : playIcon"

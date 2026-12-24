@@ -91,4 +91,8 @@ function mediaUrl(track: Track, kind: 'audio' | 'cover'): string {
 }
 
 export const audioUrl = (track: Track) => mediaUrl(track, 'audio');
-export const coverUrl = (track: Track) => (track.hasCover ? mediaUrl(track, 'cover') : null);
+
+/** Address of the cover, `small` where it is only a few pixels wide. */
+export function coverUrl(track: Track, small = false): string | null {
+  return track.hasCover ? `${mediaUrl(track, 'cover')}${small ? '&size=small' : ''}` : null;
+}

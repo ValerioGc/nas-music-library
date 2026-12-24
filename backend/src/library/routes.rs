@@ -5,7 +5,7 @@ use super::{
     Service, Status,
 };
 use crate::{
-    audio::{self, tags, Stamp},
+    audio::{self, covers::CoverSize, tags, Stamp},
     error::ApiError,
     storage::{self, VolumeName},
 };
@@ -415,10 +415,18 @@ async fn audio_response(
     send(path, kind, "no-cache", request).await
 }
 
+/// How a cover is shown.
+#[derive(Deserialize)]
+struct Shown {
+    #[serde(default)]
+    size: CoverSize,
+}
+
 /// The address of a cover names the date of its file, so the browser can keep it.
 async fn cover_response(
     service: Arc<Service>,
     logical: String,
+    size: CoverSize,
     request: Request<Body>,
 ) -> Result<Response, ApiError> {
     let _worker = service
@@ -427,7 +435,7 @@ async fn cover_response(
         .await
         .map_err(ApiError::internal)?;
     let covers = Arc::clone(&service);
-    let cover = blocking(move || covers.covers.of(&covers.audio_file(&logical)?))
+    let cover = blocking(move || covers.covers.of(&covers.audio_file(&logical)?, size))
         .await?
         .ok_or(ApiError::NotFound)?;
     send(
@@ -451,10 +459,11 @@ async fn track_audio(
 async fn track_cover(
     State(service): Shared,
     Path(id): Path<i64>,
+    Query(shown): Query<Shown>,
     request: Request<Body>,
 ) -> Result<Response, ApiError> {
     let path = store::track_path(&service.database, id).await?;
-    cover_response(service, path, request).await
+    cover_response(service, path, shown.size, request).await
 }
 
 /// A file opened from File Manager, played without entering a library.
@@ -478,9 +487,10 @@ async fn file_audio(
 async fn file_cover(
     State(service): Shared,
     Query(wanted): Query<AtPath>,
+    Query(shown): Query<Shown>,
     request: Request<Body>,
 ) -> Result<Response, ApiError> {
-    cover_response(service, wanted.path, request).await
+    cover_response(service, wanted.path, shown.size, request).await
 }
 
 #[cfg(test)]

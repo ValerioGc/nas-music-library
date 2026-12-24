@@ -40,6 +40,7 @@ describe('libraryApi', () => {
   it('changes the address of a file with the file', () => {
     expect(api.audioUrl(track(3, { modified: 7 }))).toBe('api/tracks/3/audio?v=7');
     expect(api.coverUrl(track(3))).toBe('api/tracks/3/cover?v=1');
+    expect(api.coverUrl(track(3), true)).toBe('api/tracks/3/cover?v=1&size=small');
     expect(api.coverUrl(track(3, { hasCover: false }))).toBeNull();
     expect(api.audioUrl(track(0, { path: '/disk/a b.mp3' }))).toBe(
       'api/file/audio?path=%2Fdisk%2Fa+b.mp3&v=1',

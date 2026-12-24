@@ -224,6 +224,10 @@ async fn writes_shows_and_removes_a_cover() {
         .to_str()
         .unwrap()
         .contains("immutable"));
+    let small = get_at(&fixture, &format!("{cover}?v=1&size=small")).await;
+    assert_eq!(small.status, StatusCode::OK);
+    let unknown = get_at(&fixture, &format!("{cover}?size=huge")).await;
+    assert_eq!(unknown.status, StatusCode::BAD_REQUEST);
 
     let request = Request::put(&uri).body(Body::from("text")).unwrap();
     let refused = send_request(&fixture, request).await.json();
@@ -266,6 +270,7 @@ async fn plays_a_file_that_is_in_no_library() {
     for (uri, kind) in [
         (format!("/api/file/audio?{query}"), "audio/mpeg"),
         (format!("/api/file/cover?{query}"), "image/jpeg"),
+        (format!("/api/file/cover?{query}&size=small"), "image/jpeg"),
         (
             "/api/file/audio?path=/Downloads/plain.wav".into(),
             "audio/wav",

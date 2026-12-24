@@ -5,6 +5,7 @@
 use super::{tags, Stamp};
 use crate::error::ApiError;
 use image::{codecs::jpeg::JpegEncoder, ImageReader, Limits};
+use serde::Deserialize;
 use std::{
     fs::{self, File, FileTimes},
     io::Cursor,
@@ -13,14 +14,33 @@ use std::{
     time::{Duration, SystemTime},
 };
 
-/// Longest side of a cover, enough for the full page player.
-const SIDE: u32 = 640;
 const QUALITY: u8 = 85;
+
+/// Size a cover is asked in.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum CoverSize {
+    /// Rows of the lists and bar of the player.
+    Small,
+    /// Cards, album and full page player.
+    #[default]
+    Large,
+}
+
+impl CoverSize {
+    /// Longest side, in pixels.
+    const fn side(self) -> u32 {
+        match self {
+            Self::Small => 160,
+            Self::Large => 640,
+        }
+    }
+}
 
 /// Largest picture decoded from a tag, in bytes and in pixels per side.
 const MAX_SOURCE_BYTES: usize = 32 * 1024 * 1024;
 const MAX_SOURCE_SIDE: u32 = 10_000;
-const MAX_DECODER_BYTES: u64 = 256 * 1024 * 1024;
+const MAX_DECODER_BYTES: u64 = 96 * 1024 * 1024;
 
 /// Size over which the entries shown longest ago are removed, down to `TARGET_BYTES`.
 const MAX_BYTES: u64 = 256 * 1024 * 1024;
@@ -46,7 +66,7 @@ fn hash(text: &str) -> u64 {
 }
 
 /// The picture reduced to a JPEG, `None` when it cannot be decoded.
-fn reduce(bytes: &[u8]) -> Option<Vec<u8>> {
+fn reduce(bytes: &[u8], side: u32) -> Option<Vec<u8>> {
     if bytes.len() > MAX_SOURCE_BYTES {
         return None;
     }
@@ -59,8 +79,8 @@ fn reduce(bytes: &[u8]) -> Option<Vec<u8>> {
     limits.max_alloc = Some(MAX_DECODER_BYTES);
     reader.limits(limits);
     let picture = reader.decode().ok()?;
-    let picture = if picture.width().max(picture.height()) > SIDE {
-        picture.thumbnail(SIDE, SIDE)
+    let picture = if picture.width().max(picture.height()) > side {
+        picture.thumbnail(side, side)
     } else {
         picture
     };
@@ -93,19 +113,20 @@ impl Covers {
 
     /// Cached cover of an audio file, `None` when it has none that can be shown. An empty entry
     /// records a file without a cover.
-    pub fn of(&self, path: &Path) -> Result<Option<PathBuf>, ApiError> {
+    pub fn of(&self, path: &Path, size: CoverSize) -> Result<Option<PathBuf>, ApiError> {
         let stamp = Stamp::read(path)?;
         let entry = self.folder.join(format!(
-            "{:016x}-{:x}-{:x}.jpg",
+            "{:016x}-{:x}-{:x}-{}.jpg",
             hash(&path.to_string_lossy()),
             stamp.modified,
-            stamp.size
+            stamp.size,
+            size.side()
         ));
         if let Ok(metadata) = fs::metadata(&entry) {
             renew(&entry);
             return Ok((metadata.len() > 0).then_some(entry));
         }
-        let cover = tags::picture(path)?.and_then(|bytes| reduce(&bytes));
+        let cover = tags::picture(path)?.and_then(|bytes| reduce(&bytes, size.side()));
         self.store(&entry, cover.as_deref().unwrap_or_default())?;
         Ok(cover.map(|_| entry))
     }

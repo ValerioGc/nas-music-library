@@ -93,7 +93,7 @@ const details = computed(() => {
                 data-testid="queue_item"
                 @click="player.jumpTo(item)"
               >
-                <CoverImage class="queue_cover" :track="item" />
+                <CoverImage class="queue_cover" :track="item" small />
                 <span class="queue_text">
                   <strong>{{ item.title }}</strong>
                   <small>{{ item.artist ?? t.unknown.artists }}</small>
