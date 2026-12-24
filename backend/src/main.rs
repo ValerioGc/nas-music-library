@@ -7,7 +7,7 @@ mod storage;
 
 use axum::{
     extract::State,
-    http::{HeaderMap, Uri},
+    http::{header, HeaderMap, HeaderValue, Uri},
     response::{IntoResponse, Response},
     routing::get,
     Json, Router,
@@ -34,6 +34,16 @@ const FIRST_LIBRARY: &str = "Musica";
 /// Time left to the open requests at the end. A track being played would hold the process for as
 /// long as it lasts.
 const GRACE: Duration = Duration::from_secs(3);
+
+/// What the page may load and run. A script slipped into it is not run, and nothing is loaded from
+/// another site.
+const CONTENT_POLICY: &str = "default-src 'self'; \
+    style-src 'self' 'unsafe-inline'; \
+    img-src 'self' data: blob:; \
+    object-src 'none'; \
+    base-uri 'none'; \
+    form-action 'none'; \
+    frame-ancestors 'self'";
 
 async fn health() -> impl IntoResponse {
     Json(json!({"status":"ok","version":env!("CARGO_PKG_VERSION")}))
@@ -62,7 +72,12 @@ fn ui_dir_for(
 }
 
 async fn static_file(State(ui_dir): State<Arc<Path>>, uri: Uri, headers: HeaderMap) -> Response {
-    nas_app_core::serve_static(&ui_dir, uri.path(), &headers).await
+    let mut response = nas_app_core::serve_static(&ui_dir, uri.path(), &headers).await;
+    response.headers_mut().insert(
+        header::CONTENT_SECURITY_POLICY,
+        HeaderValue::from_static(CONTENT_POLICY),
+    );
+    response
 }
 
 /// Reads the socket path from `--listen`, falling back to the one set by the launcher.

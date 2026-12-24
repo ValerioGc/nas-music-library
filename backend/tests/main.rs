@@ -95,6 +95,23 @@ fn reads_the_socket_from_the_arguments_or_the_environment() {
 }
 
 #[tokio::test]
+async fn the_interface_runs_only_its_own_scripts() {
+    let scratch = Scratch::new("main-policy");
+    let ui = interface(&scratch);
+    let database = scratch.path().join("music.sqlite3");
+    let app = router(&Arc::new(open_service(&database).await.unwrap()), &ui);
+    let request = Request::get("/").body(Body::empty()).unwrap();
+    let response = app.oneshot(request).await.unwrap();
+    let policy = response.headers()[header::CONTENT_SECURITY_POLICY]
+        .to_str()
+        .unwrap();
+    assert!(policy.starts_with("default-src 'self'; "));
+    for source in ["script-src 'self' 'unsafe", "'unsafe-eval'", "http:", "*"] {
+        assert!(!policy.contains(source), "{source}");
+    }
+}
+
+#[tokio::test]
 async fn serves_on_its_socket_and_removes_it_when_stopped() {
     let scratch = Scratch::new("main-serve");
     let ui = interface(&scratch);
