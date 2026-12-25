@@ -97,7 +97,8 @@ export const it = {
     },
     message: 'I file restano sul disco.',
     single: 'Il file {file} resta sul disco.',
-    unreachable: 'Se il disco torna disponibile, i file vanno aggiunti di nuovo.',
+    unreachable:
+      'I file non raggiungibili vanno aggiunti di nuovo quando il disco torna disponibile.',
   },
   duplicates: {
     title: 'Brani duplicati',
@@ -167,7 +168,7 @@ export const it = {
     import: 'Importa libreria',
     importTitle: 'Importare la libreria {name}?',
     importMessage:
-      'L’opzione Unisci aggiunge cartelle e file a quelli presenti. L’opzione Sostituisci rimuove prima quelli attuali.',
+      'Unisci aggiunge cartelle e file a quelli presenti, Sostituisci rimuove prima quelli attuali.',
     merge: 'Unisci',
     replace: 'Sostituisci',
   },
@@ -180,7 +181,7 @@ export const it = {
     unavailable: 'Il disco o il file non è raggiungibile.',
     already_added: 'La cartella fa già parte della libreria.',
     followed:
-      'I brani delle cartelle sincronizzate si rimuovono eliminando il file o togliendo la cartella.',
+      'I brani delle cartelle sincronizzate si rimuovono eliminando il file oppure rimuovendo la cartella.',
     unsupported: 'Il formato del file non è supportato.',
     read_only: 'Il file è in sola lettura.',
     changed: 'Il file è stato modificato da un altro programma.',

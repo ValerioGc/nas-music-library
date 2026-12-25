@@ -98,7 +98,7 @@ export const en: typeof it = {
     },
     message: 'The files stay on the disk.',
     single: 'The file {file} stays on the disk.',
-    unreachable: 'If the disk becomes available again, the files have to be added again.',
+    unreachable: 'Unreachable files have to be added again once the disk is available.',
   },
   duplicates: {
     title: 'Duplicate tracks',
@@ -168,7 +168,7 @@ export const en: typeof it = {
     import: 'Import library',
     importTitle: 'Import the library {name}?',
     importMessage:
-      'The Merge option adds folders and files to the current ones. The Replace option removes the current ones first.',
+      'Merge adds folders and files to the current ones, Replace removes the current ones first.',
     merge: 'Merge',
     replace: 'Replace',
   },
@@ -180,8 +180,7 @@ export const en: typeof it = {
     not_found: 'Item not found.',
     unavailable: 'The disk or the file is not reachable.',
     already_added: 'The folder is already part of the library.',
-    followed:
-      'Tracks of synced folders are removed by deleting the file or by removing the folder.',
+    followed: 'Tracks of synced folders are removed by deleting the file or removing the folder.',
     unsupported: 'The file format is not supported.',
     read_only: 'The file is read-only.',
     changed: 'The file was changed by another program.',
