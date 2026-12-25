@@ -54,6 +54,25 @@ async fn notices_a_new_file_and_a_new_folder() {
     watcher.abort();
 }
 
+#[tokio::test(flavor = "multi_thread")]
+async fn notices_a_file_added_before_a_new_folder_is_watched() {
+    let fixture = Fixture::new("watcher-late").await;
+    tagged(&fixture.disk("Music/one.mp3"), "One");
+    tagged(&fixture.disk("Jazz/three.mp3"), "Three");
+    fixture.follow("/Music").await;
+    let watcher = tokio::spawn(run(Arc::clone(&fixture.service)));
+    fixture.wait_for_titles(&["One"]).await;
+
+    // The scan asked with the new folder ends before the folder is watched.
+    fixture.follow("/Jazz").await;
+    fixture.service.request_scan(fixture.library);
+    fixture.wait_for_titles(&["One", "Three"]).await;
+    plain(&fixture.disk("Jazz/two.wav"));
+    fixture.service.folders_changed.notify_one();
+    fixture.wait_for_titles(&["One", "Three", "two"]).await;
+    watcher.abort();
+}
+
 #[tokio::test]
 async fn reads_at_intervals_what_it_cannot_watch() {
     let fixture = Fixture::new("watcher-polled").await;

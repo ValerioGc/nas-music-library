@@ -99,12 +99,10 @@ async fn settled(first: i64, changes: &mut mpsc::UnboundedReceiver<i64>) -> Hash
 
 /// Follows the folders until the application ends, after a first scan of every library.
 pub async fn run(service: Arc<Service>) {
-    let libraries = store::libraries(&service.database)
-        .await
-        .unwrap_or_default();
-    for library in &libraries {
-        service.request_scan(library.id);
-    }
+    // Both outlive a new choice of the folders, so that a change made meanwhile is not lost.
+    let (sender, mut changes) = mpsc::unbounded_channel();
+    let mut watching = Watching::default();
+    let mut known = Vec::new();
     loop {
         // Asked before the folders are read, so that a change made meanwhile is not lost.
         let folders_changed = service.folders_changed.notified();
@@ -114,22 +112,25 @@ pub async fn run(service: Arc<Service>) {
             .into_iter()
             .map(|library| (library.id, library.folders))
             .collect();
-        let (sender, mut changes) = mpsc::unbounded_channel();
-        let watched = Arc::clone(&service);
-        let Ok(watching) = tokio::task::spawn_blocking(move || {
-            // The sender stays with the watchers, and the channel stays open without any.
-            (watch(&watched, &followed, &sender), sender)
-        })
-        .await
+        let (watched, sender) = (Arc::clone(&service), sender.clone());
+        let Ok((renewed, followed)) =
+            tokio::task::spawn_blocking(move || (watch(&watched, &followed, &sender), followed))
+                .await
         else {
             return;
         };
+        drop(std::mem::replace(&mut watching, renewed));
+        // A scan made before the folders were watched may have missed a change.
+        for library in followed.iter().filter(|library| !known.contains(*library)) {
+            service.request_scan(library.0);
+        }
+        known = followed;
         tokio::pin!(folders_changed);
         loop {
             tokio::select! {
                 () = &mut folders_changed => break,
-                () = tokio::time::sleep(POLL), if !watching.0.polled.is_empty() => {
-                    for library in &watching.0.polled {
+                () = tokio::time::sleep(POLL), if !watching.polled.is_empty() => {
+                    for library in &watching.polled {
                         service.request_scan(*library);
                     }
                     // A disk may be back, and its folders can be watched again.
