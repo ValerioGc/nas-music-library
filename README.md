@@ -25,7 +25,7 @@ The keyboard drives the player while no field or button has the focus.
 
 ## Local start
 
-Requires Node.js 24, npm and Rust/Cargo.
+Requires Node.js 24, pnpm and Rust/Cargo.
 
 ```bash
 pnpm install
