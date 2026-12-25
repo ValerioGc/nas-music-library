@@ -3,7 +3,6 @@ import { ApiError } from '@/services/libraryApi';
 import { pickNasFolder, pickNasTracks } from '@/services/nasShell';
 import { useLibraryStore } from '@/stores/libraryStore';
 
-/** Adds to the open library what is chosen in the picker of the launcher. */
 export function useAddMusic() {
   const library = useLibraryStore();
   const { busy, message, run } = useAction();

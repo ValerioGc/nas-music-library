@@ -10,8 +10,8 @@ import ListingControls from '@/components/library/ListingControls.vue';
 import duplicatesIcon from '@/assets/icons/duplicates.svg?url';
 
 /**
- * `listing` is false where groups are shown, which have a single order and always show covers. `compact` leaves
- * only the search, as the rest is in the options.
+ * `listing` is false where groups are shown, which have a single order and always show covers.
+ * `compact` leaves only the search.
  */
 defineProps<{ listing: boolean; sort: SortState | null; compact: boolean }>();
 const emit = defineEmits<{ sort: [sort: SortState]; duplicates: [] }>();

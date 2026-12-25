@@ -1,6 +1,5 @@
 //! Cache of the covers, reduced to the size the interface shows. An entry is named after the path
-//! and the stamp of its file, so a changed file is never served its old cover. Without the cache
-//! every cover would be read from its audio file again.
+//! and the stamp of its file, so a changed file never shows its old cover.
 
 use super::{tags, Stamp};
 use crate::error::ApiError;
@@ -16,7 +15,6 @@ use std::{
 
 const QUALITY: u8 = 85;
 
-/// Size a cover is asked in.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum CoverSize {
@@ -28,7 +26,6 @@ pub enum CoverSize {
 }
 
 impl CoverSize {
-    /// Longest side, in pixels.
     const fn side(self) -> u32 {
         match self {
             Self::Small => 160,
@@ -65,7 +62,6 @@ fn hash(text: &str) -> u64 {
     })
 }
 
-/// The picture reduced to a JPEG, `None` when it cannot be decoded.
 fn reduce(bytes: &[u8], side: u32) -> Option<Vec<u8>> {
     if bytes.len() > MAX_SOURCE_BYTES {
         return None;
@@ -111,8 +107,7 @@ impl Covers {
         }
     }
 
-    /// Cached cover of an audio file, `None` when it has none that can be shown. An empty entry
-    /// records a file without a cover.
+    /// `None` when the file has no cover to show, recorded as an empty entry.
     pub fn of(&self, path: &Path, size: CoverSize) -> Result<Option<PathBuf>, ApiError> {
         let stamp = Stamp::read(path)?;
         let entry = self.folder.join(format!(
@@ -159,7 +154,6 @@ impl Covers {
             .collect()
     }
 
-    /// Bytes and number of the covers kept.
     pub fn usage(&self) -> (u64, usize) {
         let entries = self.entries();
         let bytes = entries.iter().map(|(_, metadata)| metadata.len()).sum();

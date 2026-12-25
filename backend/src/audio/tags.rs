@@ -1,4 +1,4 @@
-//! Tags of an audio file. Every edit is made on a copy that replaces the original only once it is
+//! Tags of an audio file. Every edit is made on a copy that replaces the original only once
 //! complete, so an interrupted write never damages the file.
 
 use super::{is_supported, Stamp};
@@ -189,14 +189,12 @@ pub fn read(path: &Path) -> Result<Tags, ApiError> {
     })
 }
 
-/// First picture of the tag, as stored.
 pub fn picture(path: &Path) -> Result<Option<Vec<u8>>, ApiError> {
     Ok(main_tag(&open(path)?)
         .and_then(|tag| tag.pictures().first())
         .map(|picture| picture.data().to_vec()))
 }
 
-/// Type of a picture chosen as cover, taken from its content.
 fn cover_type(bytes: &[u8]) -> Result<MimeType, ApiError> {
     if bytes.len() > MAX_COVER_BYTES {
         return Err(ApiError::InvalidCover);
@@ -247,7 +245,6 @@ pub fn remove_abandoned(path: &Path) {
     }
 }
 
-/// Removes the copy when the edit does not reach its end.
 struct Staged(PathBuf);
 
 impl Drop for Staged {
@@ -256,16 +253,13 @@ impl Drop for Staged {
     }
 }
 
-/// Compares the length of the audio before and after an edit. The length of some files is only
-/// estimated, so a small difference is allowed.
+/// The length of some files is only estimated, so a small difference is allowed.
 fn same_audio(before: Duration, after: Duration) -> bool {
     before.abs_diff(after) <= Duration::from_secs(1)
 }
 
-/// Applies `edit` to a copy of the file and puts it in place of the original.
-///
-/// The whole file is saved rather than the single tag, which would be merged with the stored one
-/// and keep a removed cover.
+/// Applies `edit` to a copy of the file and puts it in place of the original. The whole file is
+/// saved, because a single tag would be merged with the stored one and keep a removed cover.
 fn edit(path: &Path, edit: impl FnOnce(&mut Tag)) -> Result<(), ApiError> {
     // A rename would replace a read-only file too.
     drop(File::options().write(true).open(path)?);
@@ -301,7 +295,6 @@ pub fn write(path: &Path, changes: &TagChanges) -> Result<(), ApiError> {
     edit(path, |tag| changes.apply(tag))
 }
 
-/// Replaces the cover, or removes it with `None`.
 pub fn write_cover(path: &Path, cover: Option<&[u8]>) -> Result<(), ApiError> {
     let picture = cover
         .map(|bytes| {

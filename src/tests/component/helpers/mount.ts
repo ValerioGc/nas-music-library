@@ -22,7 +22,6 @@ export function mountInPage(component: Parameters<typeof mount>[0], props = {}):
   return mount(component, { props, attachTo: document.body }) as VueWrapper;
 }
 
-/** Element of the page, also when it is teleported out of the component. */
 export function byId(testid: string): HTMLElement {
   const element = document.querySelector<HTMLElement>(`[data-testid="${testid}"]`);
   expect(element, testid).not.toBeNull();
@@ -51,7 +50,6 @@ export async function choose(testid: string, value: string) {
   await flushPromises();
 }
 
-/** Sends the form a field or a button belongs to. */
 export async function submit(testid: string) {
   const form = (byId(testid) as HTMLButtonElement).form;
   form?.dispatchEvent(new Event('submit', { cancelable: true }));

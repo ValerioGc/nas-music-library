@@ -5,7 +5,6 @@ import { NasIcon } from '@valeriogc/nas-base-app';
 interface Props {
   icon: string;
   label: string;
-  /** State of a button that turns something on and off. */
   pressed?: boolean;
   primary?: boolean;
 }

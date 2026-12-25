@@ -65,7 +65,6 @@ pub fn flac_bytes() -> Vec<u8> {
     bytes
 }
 
-/// An MP4 box: its length and four-character name, then whatever it holds.
 fn mp4_box(name: &[u8; 4], payload: &[u8]) -> Vec<u8> {
     let mut bytes = Vec::with_capacity(8 + payload.len());
     bytes.extend_from_slice(&((8 + payload.len()) as u32).to_be_bytes());
@@ -75,10 +74,7 @@ fn mp4_box(name: &[u8; 4], payload: &[u8]) -> Vec<u8> {
     bytes
 }
 
-/// The smallest MP4 that still describes one silent audio track.
-///
-/// Every box here is one a reader looks for on the way to the track; the boxes that only
-/// describe samples are present but empty, there being no samples to describe.
+/// The smallest MP4 with one silent track. The boxes that describe samples are present but empty.
 pub fn m4a_bytes() -> Vec<u8> {
     const MATRIX: [u32; 9] = [0x0001_0000, 0, 0, 0, 0x0001_0000, 0, 0, 0, 0x4000_0000];
 
@@ -235,11 +231,8 @@ fn ogg_page(header_type: u8, granule: u64, sequence: u32, packet: &[u8]) -> Vec<
     page
 }
 
-/// An Ogg Vorbis stream with the three headers the format requires and one page of audio.
-///
-/// Vorbis rather than Opus because the extension is what decides how an `.ogg` is read,
-/// and `.ogg` is Vorbis. The setup header is a stub: nothing here decodes audio, and the
-/// codebooks are only ever skipped over.
+/// An Ogg Vorbis stream with its three headers and one page of audio. The setup header is a stub,
+/// because nothing here decodes audio.
 pub fn ogg_bytes() -> Vec<u8> {
     let mut identification = Vec::new();
     identification.extend_from_slice(b"\x01vorbis");
@@ -273,7 +266,6 @@ pub fn ogg_bytes() -> Vec<u8> {
     bytes
 }
 
-/// Smallest valid file of a format.
 fn bytes_of(extension: &str) -> Vec<u8> {
     match extension {
         "mp3" => mp3_bytes(),
@@ -284,7 +276,6 @@ fn bytes_of(extension: &str) -> Vec<u8> {
     }
 }
 
-/// Writes a file without tags, in the format of its extension.
 pub fn plain(path: &Path) {
     std::fs::create_dir_all(path.parent().expect("a folder")).expect("folders");
     std::fs::write(path, bytes_of(&super::extension(path))).expect("audio file");
@@ -304,7 +295,6 @@ pub fn tagged(path: &Path, title: &str) {
     tags::write(path, &changes).expect("tags");
 }
 
-/// A picture of one color.
 pub fn png(width: u32, height: u32) -> Vec<u8> {
     let mut bytes = std::io::Cursor::new(Vec::new());
     image::RgbImage::from_pixel(width, height, image::Rgb([200, 40, 40]))

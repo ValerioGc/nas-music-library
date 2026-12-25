@@ -1,5 +1,5 @@
-//! JSON answers sent compressed to a browser that takes them. The tracks of a large library are
-//! several megabytes of repeated names, which shrink to about a fifth.
+//! JSON answers sent compressed. The tracks of a large library are several megabytes, which shrink
+//! to about a fifth.
 
 use crate::error::ApiError;
 use axum::{
@@ -28,8 +28,8 @@ fn accepted(headers: &HeaderMap) -> bool {
         })
 }
 
-/// Writes the JSON straight into the encoder, so that the plain text is never held in memory. The
-/// fastest level already saves most of the size.
+/// Writes straight into the encoder, so the plain text is never held in memory. The fastest level
+/// already saves most of the size.
 fn compressed(value: &impl Serialize) -> Result<Vec<u8>, ApiError> {
     let mut encoder = BufWriter::new(GzEncoder::new(Vec::new(), Compression::fast()));
     serde_json::to_writer(&mut encoder, value).map_err(ApiError::internal)?;
@@ -38,8 +38,8 @@ fn compressed(value: &impl Serialize) -> Result<Vec<u8>, ApiError> {
     Ok(encoder.finish()?)
 }
 
-/// `value` as JSON, compressed when `headers`, those of the request, allow it. A long one keeps the
-/// processor busy, so it belongs on a blocking thread.
+/// Compressed when `headers`, those of the request, allow it. A long one belongs on a blocking
+/// thread.
 pub fn json(value: &impl Serialize, headers: &HeaderMap) -> Result<Response, ApiError> {
     let gzip = accepted(headers);
     let bytes = if gzip {

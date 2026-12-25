@@ -1,6 +1,5 @@
 import { computed, onBeforeUnmount, ref, watch, type Ref } from 'vue';
 
-/** Rows kept above and below the visible ones, so that fast scrolling shows no gap. */
 const OVERSCAN = 8;
 
 export interface VirtualRange {
@@ -8,7 +7,6 @@ export interface VirtualRange {
   end: number;
 }
 
-/** Rows to render for a scroll position. */
 export function visibleRange(
   count: number,
   rowHeight: number,
@@ -23,7 +21,6 @@ export function visibleRange(
   };
 }
 
-/** Renders only the rows in view of a scrolling element. */
 export function useVirtualList(count: Ref<number>, rowHeight: Ref<number>) {
   const container = ref<HTMLElement | null>(null);
   const scrollTop = ref(0);

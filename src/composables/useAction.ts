@@ -13,7 +13,6 @@ export function useAction() {
     return code.value && (errors[code.value] ?? errors.internal);
   });
 
-  /** Tells whether the operation succeeded. */
   async function run(action: () => Promise<unknown>): Promise<boolean> {
     if (busy.value) {
       return false;

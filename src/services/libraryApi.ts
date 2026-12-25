@@ -7,7 +7,6 @@ import type {
   Track,
 } from '@/types/library';
 
-/** Refusal of the backend, with the code the catalogue translates. */
 export class ApiError extends Error {
   constructor(readonly code: string) {
     super(code);

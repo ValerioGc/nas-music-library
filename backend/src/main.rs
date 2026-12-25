@@ -32,12 +32,10 @@ const ID: &str = "nas-music-library";
 /// Name of the library created at the first start.
 const FIRST_LIBRARY: &str = "Musica";
 
-/// Time left to the open requests at the end. A track being played would hold the process for as
-/// long as it lasts.
+/// Time left to the open requests at the end, since a track being played would hold the process.
 const GRACE: Duration = Duration::from_secs(3);
 
-/// What the page may load and run. A script slipped into it is not run, and nothing is loaded from
-/// another site.
+/// Nothing is loaded from another site, and a script slipped into the page is not run.
 const CONTENT_POLICY: &str = "default-src 'self'; \
     style-src 'self' 'unsafe-inline'; \
     img-src 'self' data: blob:; \
@@ -50,8 +48,7 @@ async fn health() -> impl IntoResponse {
     Json(json!({"status":"ok","version":env!("CARGO_PKG_VERSION")}))
 }
 
-/// Uses `NAS_UI_DIR` when set, then the packaged `dist` beside the binary, then the repository
-/// build.
+/// `NAS_UI_DIR`, then the packaged `dist` beside the binary, then the repository build.
 fn ui_dir_for(
     configured: Option<PathBuf>,
     executable: Result<PathBuf, String>,

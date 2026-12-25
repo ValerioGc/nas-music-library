@@ -1,5 +1,5 @@
-//! Cache endpoints for the launcher on `/internal/cache` (`cache` capability). The covers are read
-//! again from the audio files when they are shown.
+//! Cache endpoints for the launcher (`cache` capability). The covers are read again from the files
+//! when shown.
 
 use crate::library::Service;
 use axum::{

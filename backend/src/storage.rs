@@ -1,6 +1,6 @@
-//! Resolves logical paths, `/<disk id>/Music`, on the disks of the launcher registry
-//! `NAS_STORAGE_REGISTRY`. A disk must be mounted, because the empty folder of a disconnected disk
-//! would look like a library whose files were all deleted.
+//! Resolves logical paths, `/<disk id>/Music`, on the disks of `NAS_STORAGE_REGISTRY`. A disk must
+//! be mounted, because the empty folder of a disconnected one would look like a library whose files
+//! were all deleted.
 
 use std::{
     fs,
@@ -10,7 +10,6 @@ use std::{
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Volume {
     pub id: String,
-    /// Disk name as shown in File Manager.
     pub name: String,
     pub path: PathBuf,
     /// Share of another machine, whose changes are not announced by the kernel.
@@ -21,7 +20,6 @@ pub struct Volume {
 pub enum Storage {
     /// Data disks of the NAS, which must be mounted.
     Volumes(Vec<Volume>),
-    /// Single folder standing in for the disks in development.
     Root(PathBuf),
 }
 
@@ -87,7 +85,6 @@ pub fn covers(outer: &str, inner: &str) -> bool {
 }
 
 impl Storage {
-    /// Disks granted by the launcher, or the development folder.
     pub fn from_env() -> Result<Self, String> {
         Self::configured(&|name| std::env::var(name).ok().filter(|value| !value.is_empty()))
     }
@@ -140,7 +137,6 @@ impl Storage {
         Ok(Resolved { path, network })
     }
 
-    /// Folder at a logical path.
     pub fn folder(&self, logical: &str) -> Result<Resolved, String> {
         self.resolve(logical).and_then(|found| {
             if found.path.is_dir() {
@@ -151,7 +147,6 @@ impl Storage {
         })
     }
 
-    /// Regular file at a logical path.
     pub fn file(&self, logical: &str) -> Result<PathBuf, String> {
         self.resolve(logical).and_then(|found| {
             if found.path.is_file() {
@@ -162,7 +157,6 @@ impl Storage {
         })
     }
 
-    /// Disk names the page shows instead of ids, empty without a registry.
     pub fn names(&self) -> Vec<VolumeName> {
         match self {
             Self::Volumes(volumes) => volumes
@@ -177,8 +171,7 @@ impl Storage {
     }
 }
 
-/// Tells whether a folder is a mount point, since a disconnected disk leaves an empty folder
-/// behind.
+/// A disconnected disk leaves an empty folder behind.
 pub fn is_mounted(path: &Path) -> bool {
     let Ok(mounts) = fs::read_to_string("/proc/self/mountinfo") else {
         return false;

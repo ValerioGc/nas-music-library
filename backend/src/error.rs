@@ -1,5 +1,4 @@
-//! Errors of the API. The answer carries a code, which the interface translates, and never a path
-//! or a system detail.
+//! Errors of the API, with a code the interface translates and never a path or a system detail.
 
 use axum::{
     http::StatusCode,
@@ -15,7 +14,6 @@ pub enum ApiError {
     NameTaken,
     LastLibrary,
     NotFound,
-    /// The folder or its disk cannot be reached at the moment.
     Unavailable,
     /// The folder is already followed by the library.
     AlreadyAdded,

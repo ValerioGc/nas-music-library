@@ -1,5 +1,3 @@
-//! Requests of the interface about libraries, tracks and files.
-
 use super::{
     store::{self, ImportMode, Library, ReadFile, Track},
     Service, Status,
@@ -68,7 +66,6 @@ pub fn router(service: Arc<Service>) -> Router {
         .with_state(service)
 }
 
-/// Work on the disks, kept off the workers of the server.
 async fn blocking<T: Send + 'static>(
     work: impl FnOnce() -> Result<T, ApiError> + Send + 'static,
 ) -> Result<T, ApiError> {
@@ -354,7 +351,6 @@ async fn write_tags(State(service): Shared, Json(wanted): Json<TagEdit>) -> Answ
     .await
 }
 
-/// Tracks named in the address, since the body is the picture itself.
 #[derive(Deserialize)]
 struct CoverOf {
     ids: String,
@@ -421,7 +417,6 @@ async fn audio_response(
     send(path, kind, "no-cache", request).await
 }
 
-/// How a cover is shown.
 #[derive(Deserialize)]
 struct Shown {
     #[serde(default)]

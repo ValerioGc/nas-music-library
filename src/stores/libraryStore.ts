@@ -18,7 +18,6 @@ export const useLibraryStore = defineStore('library', () => {
   const tracks = shallowRef<Track[]>([]);
   const status = ref<LibraryStatus>(NO_STATUS);
   const loading = ref(true);
-  /** Code of the last failure, which the catalogue translates. */
   const error = ref<string | null>(null);
   const volumes = ref<VolumeName[]>([]);
 
@@ -34,8 +33,8 @@ export const useLibraryStore = defineStore('library', () => {
   let shownDone = 0;
 
   /**
-   * Tells whether the tracks have to be read again. During a scan they are asked for only once they
-   * have grown by half, since each read carries the whole library.
+   * Whether the tracks have to be read again. During a scan only once they have grown by half,
+   * since each read carries the whole library.
    */
   function isBehind({ scanning, done, revision }: LibraryStatus): boolean {
     // A count that starts again belongs to a new scan.

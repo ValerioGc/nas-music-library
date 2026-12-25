@@ -1,6 +1,5 @@
 import type { Track } from '@/types/library';
 
-/** A track with every tag, changed as a test needs. */
 export function track(id: number, values: Partial<Track> = {}): Track {
   return {
     id,

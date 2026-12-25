@@ -14,7 +14,6 @@ use std::{
 
 pub const MAX_NAME: usize = 60;
 
-/// Rows written by one statement, within the number of values SQLite accepts.
 const BATCH: usize = 500;
 
 #[derive(Debug, Clone, PartialEq, Eq, FromRow, Serialize)]
@@ -51,7 +50,6 @@ pub struct Track {
     pub added_at: i64,
 }
 
-/// What a scan needs to know of a stored track.
 #[derive(Debug, Clone, PartialEq, Eq, FromRow)]
 pub struct Known {
     pub id: i64,
@@ -71,7 +69,6 @@ impl Known {
     }
 }
 
-/// A file read by a scan or after an edit.
 #[derive(Debug, Clone, PartialEq)]
 pub struct ReadFile {
     pub path: String,
@@ -99,7 +96,6 @@ pub fn now() -> i64 {
         })
 }
 
-/// Title of a file without one in its tags.
 fn title_of(path: &str) -> String {
     Path::new(path).file_stem().map_or_else(
         || path.to_owned(),
@@ -108,7 +104,7 @@ fn title_of(path: &str) -> String {
 }
 
 impl Track {
-    /// A file played without being in a library.
+    /// For a file played without being in a library.
     pub fn standalone(file: ReadFile) -> Self {
         let ReadFile { path, stamp, tags } = file;
         Self {
@@ -206,7 +202,6 @@ pub async fn rename(database: &SqlitePool, id: i64, name: &str) -> Result<Librar
     library(database, id).await
 }
 
-/// Removes a library, except the last one.
 pub async fn delete(database: &SqlitePool, id: i64) -> Result<(), ApiError> {
     library(database, id).await?;
     let removed =
@@ -275,7 +270,6 @@ pub async fn remove_folder(database: &SqlitePool, id: i64, path: &str) -> Result
     Ok(())
 }
 
-/// Adds single files, which the next scan reads.
 async fn insert_files(
     connection: &mut SqliteConnection,
     id: i64,
@@ -310,7 +304,6 @@ pub async fn add_files(database: &SqlitePool, id: i64, paths: &[String]) -> Resu
     Ok(())
 }
 
-/// Paths of the files added on their own.
 pub async fn manual_files(database: &SqlitePool, id: i64) -> Result<Vec<String>, ApiError> {
     Ok(sqlx::query_scalar(
         "SELECT path FROM tracks WHERE library_id = ? AND manual = 1 ORDER BY path",
@@ -320,7 +313,6 @@ pub async fn manual_files(database: &SqlitePool, id: i64) -> Result<Vec<String>,
     .await?)
 }
 
-/// Brings folders and single files from an export.
 pub async fn import(
     database: &SqlitePool,
     id: i64,
@@ -375,7 +367,6 @@ pub async fn tracks(database: &SqlitePool, id: i64) -> Result<Vec<Track>, ApiErr
     .await?)
 }
 
-/// A track with the library it belongs to.
 pub async fn track(database: &SqlitePool, id: i64) -> Result<(i64, Track), ApiError> {
     let track = sqlx::query_as::<_, Track>(sqlx::AssertSqlSafe(format!(
         "SELECT {TRACK_COLUMNS} FROM tracks WHERE id = ?"
@@ -432,7 +423,6 @@ pub async fn known(database: &SqlitePool, id: i64) -> Result<Vec<Known>, ApiErro
     .await?)
 }
 
-/// Stores files just read, new or changed.
 pub async fn store_read(
     connection: &mut SqliteConnection,
     id: i64,
@@ -475,7 +465,6 @@ pub async fn store_read(
     Ok(())
 }
 
-/// Marks tracks as reachable or not.
 pub async fn mark_missing(
     connection: &mut SqliteConnection,
     ids: &[i64],

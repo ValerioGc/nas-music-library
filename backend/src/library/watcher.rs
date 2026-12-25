@@ -1,6 +1,5 @@
-//! Notices the changes in the followed folders and scans their library. A network disk announces
-//! nothing, so its folders, like the ones that cannot be reached or watched, are read again at
-//! intervals.
+//! Scans a library when its folders change. Network disks announce nothing, so their folders are
+//! read again at intervals, like those that cannot be reached or watched.
 
 use super::{store, Service};
 use crate::{audio, storage};
@@ -18,8 +17,8 @@ const LONGEST: Duration = Duration::from_secs(60);
 /// Interval between two reads of the folders that are not watched.
 const POLL: Duration = Duration::from_secs(10 * 60);
 
-/// Tells whether an event may change the tracks. A path without an audio extension may still be a
-/// folder, so only the regular files of other kinds are left out.
+/// A path without an audio extension may still be a folder, so only regular files of other kinds
+/// are left out.
 fn matters(root: &Path, event: &Event) -> bool {
     if matches!(event.kind, EventKind::Access(_)) {
         return false;

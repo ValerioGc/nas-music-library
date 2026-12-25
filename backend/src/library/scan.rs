@@ -1,5 +1,5 @@
-//! Brings a library in line with its files. Only new and changed files are read, told by their size
-//! and date. A folder that cannot be reached keeps its tracks, marked as missing.
+//! Brings a library in line with its files. Only new and changed files are read, told by size and
+//! date. A folder that cannot be reached keeps its tracks, marked as missing.
 
 use super::{
     store::{self, Known, ReadFile},
@@ -26,7 +26,6 @@ const MAX_DEPTH: usize = 32;
 /// Files read at once. More would only make the disk of the NAS seek.
 const READERS: usize = 4;
 
-/// A file found on the disks, not read yet.
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct Found {
     logical: String,
@@ -38,7 +37,6 @@ struct Found {
 #[derive(Debug, Default)]
 struct Listing {
     found: HashMap<String, Found>,
-    /// Followed folders that could not be read.
     offline: Vec<String>,
 }
 
@@ -51,8 +49,7 @@ struct Plan {
     gone: Vec<i64>,
 }
 
-/// Collects the audio files under `folder`, skipping links and hidden names. An error means that
-/// the listing is not complete.
+/// Skips links and hidden names. An error means that the listing is not complete.
 fn list(
     folder: &Path,
     logical: &str,
@@ -176,8 +173,8 @@ fn plan(folders: &[String], known: &[Known], mut listing: Listing) -> Plan {
     plan
 }
 
-/// Reads the tags of the files on a few threads. A file whose tags cannot be read is kept with its
-/// name as title, since the browser may still play it.
+/// A file whose tags cannot be read is kept with its name as title, since the browser may still
+/// play it.
 fn read_all(
     files: &[Found],
     done: &AtomicUsize,
@@ -229,7 +226,6 @@ impl Service {
         tokio::spawn(async move { service.scan(library).await });
     }
 
-    /// Scans a library when its turn comes.
     pub async fn scan(self: Arc<Self>, library: i64) {
         let _turn = self.scanning.lock().await;
         let done = Arc::new(AtomicUsize::new(0));

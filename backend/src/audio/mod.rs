@@ -14,7 +14,6 @@ const FORMATS: [(&str, &str); 5] = [
     ("wav", "audio/wav"),
 ];
 
-/// Lowercase extension without the dot, empty when the path has none.
 pub fn extension(path: &Path) -> String {
     path.extension()
         .and_then(|extension| extension.to_str())
@@ -22,7 +21,6 @@ pub fn extension(path: &Path) -> String {
         .unwrap_or_default()
 }
 
-/// Type sent to the browser, `None` for a file that is not a supported format.
 pub fn content_type(path: &Path) -> Option<&'static str> {
     let extension = extension(path);
     FORMATS

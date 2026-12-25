@@ -24,7 +24,6 @@ export function filterTracks(tracks: Track[], query: string): Track[] {
 
 export const TRACK_FILTERS: TrackFilter[] = ['all', 'incomplete', 'cover', ...DESCRIPTIVE, 'file'];
 
-/** Tells whether a filter keeps a track. */
 export function passesFilter(track: Track, filter: TrackFilter): boolean {
   switch (filter) {
     case 'all':
@@ -142,7 +141,6 @@ export function formatDuration(durationMs: number): string {
     : `${minutes}:${seconds}`;
 }
 
-/** Length of several tracks, in hours and minutes. */
 export function formatTotal(tracks: Track[]): string {
   const minutes = Math.round(tracks.reduce((sum, track) => sum + track.durationMs, 0) / 60_000);
   const hours = Math.floor(minutes / 60);

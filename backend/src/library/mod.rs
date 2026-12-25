@@ -1,5 +1,5 @@
-//! Music libraries. `store` keeps them in the database, `scan` brings them in line with the files,
-//! `watcher` notices the changes and `routes` answers the interface.
+//! Music libraries. `store` keeps them in the database, `scan` follows the files, `watcher` notices
+//! the changes and `routes` answers the interface.
 
 pub mod routes;
 pub mod scan;
@@ -80,7 +80,6 @@ impl Service {
         (self.storage)()
     }
 
-    /// Supported audio file at a logical path. Reads the disks, so it belongs on a blocking thread.
     pub fn audio_file(&self, logical: &str) -> Result<PathBuf, ApiError> {
         if !crate::audio::is_supported(Path::new(logical)) {
             return Err(ApiError::Unsupported);
@@ -112,7 +111,6 @@ impl Service {
         status
     }
 
-    /// Tells the interface that the tracks of a library changed.
     pub fn changed(&self, library: i64) {
         self.progress().entry(library).or_default().status.revision += 1;
     }

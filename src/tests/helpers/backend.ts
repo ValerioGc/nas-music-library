@@ -38,7 +38,6 @@ export function stubBackend(routes: Record<string, Answer>) {
   return {
     routes,
     calls,
-    /** Bodies sent to a route. */
     sent: (route: string) => calls.filter((call) => call.route === route).map(({ body }) => body),
   };
 }

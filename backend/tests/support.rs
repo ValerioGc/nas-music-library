@@ -8,7 +8,6 @@ use std::{
     time::Duration,
 };
 
-/// Temporary folder, removed at the end of the test.
 pub struct Scratch(PathBuf);
 
 impl Scratch {
@@ -35,7 +34,6 @@ impl Drop for Scratch {
     }
 }
 
-/// A service on a temporary disk, with one library.
 pub struct Fixture {
     pub service: Arc<Service>,
     pub library: i64,
@@ -64,7 +62,6 @@ impl Fixture {
         }
     }
 
-    /// Path on the machine of a logical path.
     pub fn disk(&self, logical: &str) -> PathBuf {
         self.scratch
             .path()

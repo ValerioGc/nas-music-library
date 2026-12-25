@@ -33,7 +33,6 @@ function shuffled(tracks: Track[], first: number): Track[] {
   return [tracks[first], ...rest];
 }
 
-/** Playing queue and state of the player. The audio element stays behind the engine. */
 export const usePlayerStore = defineStore('player', () => {
   /** Queue as it was asked for, the order to go back to when shuffling ends. */
   const ordered = shallowRef<Track[]>([]);
@@ -215,7 +214,6 @@ export const usePlayerStore = defineStore('player', () => {
     await start();
   }
 
-  /** Plays a track of the queue. */
   async function jumpTo(track: Track) {
     const target = queue.value.indexOf(track);
     if (target >= 0) {
