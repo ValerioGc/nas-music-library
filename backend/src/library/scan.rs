@@ -294,7 +294,7 @@ impl Service {
                 read_all(&batch, &done, &|| service.is_stopping())
             })
             .await?;
-            let mut transaction = self.database.begin().await?;
+            let mut transaction = store::writing(&self.database).await?;
             // The library may have been removed while its files were read.
             store::library_exists(&mut transaction, library).await?;
             store::store_read(&mut transaction, library, read).await?;

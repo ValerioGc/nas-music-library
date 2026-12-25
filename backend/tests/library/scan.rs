@@ -128,6 +128,15 @@ async fn a_waiting_scan_is_not_queued_twice() {
     fixture.wait_for_titles(&["One"]).await;
 }
 
+#[tokio::test]
+async fn stores_the_tracks_while_another_request_writes() {
+    let fixture = Fixture::new("scan-writing").await;
+    tagged(&fixture.disk("Music/one.mp3"), "One");
+    fixture.follow("/Music").await;
+    fixture.while_writing(fixture.scan()).await;
+    assert_eq!(fixture.titles().await, ["One"]);
+}
+
 #[test]
 fn without_the_disks_every_folder_is_out_of_reach() {
     let folders = ["/Music".to_owned()];

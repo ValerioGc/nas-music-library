@@ -1,5 +1,6 @@
 use crate::{documents, library::store, library::Service, storage::Storage};
 use std::{
+    future::Future,
     path::{Path, PathBuf},
     sync::{
         atomic::{AtomicU64, Ordering},
@@ -77,6 +78,22 @@ impl Fixture {
 
     pub async fn scan(&self) {
         Arc::clone(&self.service).scan(self.library).await;
+    }
+
+    /// Runs something while another request is still writing, and lets that one end shortly after.
+    pub async fn while_writing<T>(&self, run: impl Future<Output = T>) -> T {
+        let mut other = store::writing(&self.service.database)
+            .await
+            .expect("transaction");
+        sqlx::query("UPDATE libraries SET created_at = created_at + 1")
+            .execute(&mut *other)
+            .await
+            .expect("write");
+        let ends = async {
+            tokio::time::sleep(Duration::from_millis(300)).await;
+            other.commit().await.expect("commit");
+        };
+        tokio::join!(run, ends).0
     }
 
     pub async fn tracks(&self) -> Vec<store::Track> {

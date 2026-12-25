@@ -6,7 +6,7 @@ use crate::{
     storage,
 };
 use serde::{Deserialize, Serialize};
-use sqlx::{FromRow, QueryBuilder, Sqlite, SqliteConnection, SqlitePool};
+use sqlx::{FromRow, QueryBuilder, Sqlite, SqliteConnection, SqlitePool, Transaction};
 use std::{
     path::Path,
     time::{SystemTime, UNIX_EPOCH},
@@ -169,6 +169,12 @@ pub async fn library(database: &SqlitePool, id: i64) -> Result<Library, ApiError
     .ok_or(ApiError::NotFound)?;
     library.folders = folders(database, id).await?;
     Ok(library)
+}
+
+/// Transaction that reads before it writes. It waits for the other writers from the start, since
+/// SQLite refuses the first write when another one came after the read.
+pub async fn writing(database: &SqlitePool) -> sqlx::Result<Transaction<'static, Sqlite>> {
+    database.begin_with("BEGIN IMMEDIATE").await
 }
 
 /// Refuses a library removed in the meantime, within the transaction that writes to it.
@@ -393,7 +399,7 @@ pub async fn track_path(database: &SqlitePool, id: i64) -> Result<String, ApiErr
 /// Removes files added on their own. The ones of a followed folder would come back.
 pub async fn remove_tracks(database: &SqlitePool, id: i64, ids: &[i64]) -> Result<(), ApiError> {
     let folders = folders(database, id).await?;
-    let mut transaction = database.begin().await?;
+    let mut transaction = writing(database).await?;
     for track in ids {
         let path: String =
             sqlx::query_scalar("SELECT path FROM tracks WHERE id = ? AND library_id = ?")

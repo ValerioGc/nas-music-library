@@ -142,6 +142,17 @@ async fn removes_a_single_file_and_not_one_of_a_followed_folder() {
     assert_eq!(track(database, alone).await, Err(ApiError::NotFound));
 }
 
+#[tokio::test]
+async fn removes_a_file_while_another_request_writes() {
+    let fixture = Fixture::new("store-writing").await;
+    let (database, id) = (&fixture.service.database, fixture.library);
+    add_files(database, id, &paths(&["/a.mp3"])).await.unwrap();
+    let track = tracks(database, id).await.unwrap()[0].id;
+    let ids = [track];
+    let removing = remove_tracks(database, id, &ids);
+    assert_eq!(fixture.while_writing(removing).await, Ok(()));
+}
+
 #[test]
 fn a_track_without_a_title_takes_the_name_of_its_file() {
     let track = Track::standalone(ReadFile {
