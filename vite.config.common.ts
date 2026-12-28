@@ -114,7 +114,7 @@ export function frontendConfig(
                       /^no_/,
                       /^has_/,
                     ],
-                    greedy: [/data-theme/],
+                    greedy: [/data-theme/, /data-nas-glass/],
                   },
                   defaultExtractor: (content) =>
                     content
