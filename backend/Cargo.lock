@@ -964,7 +964,7 @@ dependencies = [
 
 [[package]]
 name = "nas-music-library-axum"
-version = "0.9.3"
+version = "0.9.4"
 dependencies = [
  "axum",
  "flate2",

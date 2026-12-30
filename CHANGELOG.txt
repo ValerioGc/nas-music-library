@@ -2,6 +2,12 @@
 
 All notable changes to nas-music-library are documented in this file.
 
+## [0.9.4]
+
+### Fixed
+
+- Update @valeriogc/nas-base-app dependency version to 0.9.8.
+
 ## [0.9.3]
 
 ### Changed
